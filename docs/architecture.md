@@ -6,6 +6,12 @@
 
 This document is the source of truth for implementation. It covers the Day 1 deliverables and the decisions that later code and tests must follow.
 
+**Related documents**
+
+- [Requirements traceability matrix](requirements-traceability.md) — every brief requirement mapped to its design location and delivery stage
+- [Sample data and answer key](sample-data.md) — synthetic corpus, 15-rule playbook and planted-issue key
+- [Evaluation protocol](evaluation.md) — metrics, baseline/improvement definitions and reporting format
+
 ---
 
 ## 1. Problem statement
@@ -142,6 +148,47 @@ flowchart LR
 | Tests | pytest, deterministic fake model providers, `InMemorySaver` for graph unit tests |
 | Runtime | Docker Compose: API, worker, PostgreSQL/pgvector and Ollama (with a documented host-Ollama override for development on Apple Silicon) |
 
+### 2.4 Local runtime, Docker Compose and environment
+
+The brief requires `docker compose up` to start everything and an `.env.example` to be provided.
+
+**Default Compose services**
+
+| Service | Image / build | Responsibility | Startup dependencies |
+|---|---|---|---|
+| `db` | `pgvector/pgvector:pg16` | Application tables, vector columns and LangGraph checkpoint schema | Named data volume; healthcheck with `pg_isready` |
+| `ollama` | `ollama/ollama` | Local chat and embedding inference | Named model volume; healthcheck on `/api/tags` |
+| `ollama-init` | `ollama/ollama` (one-shot) | Idempotently pulls `qwen3:8b` and `nomic-embed-text:v1.5` | Waits for `ollama` healthy, runs `ollama pull` for both models, exits 0 |
+| `api` | Local Dockerfile | FastAPI on port 8000 | `db` healthy and `ollama-init` completed successfully; runs Alembic migrations before serving |
+| `worker` | Same image as `api`, different command | Claims runs, runs the graph, resumes after decisions | Same dependencies as `api` |
+
+`docker compose up --build` starts these services, pulls the model files on first run (network needed once; downloads are cached in the model volume) and serves `/docs`. The first start is therefore slower than later starts. Default `.env` values are supplied in `.env.example`; real secrets are generated locally and never committed.
+
+**Apple Silicon development override:** Docker on macOS does not give containers Metal acceleration, so the default Ollama container runs on CPU. For faster local development the override file `compose.host-ollama.yaml` removes the container dependency and points `OLLAMA_BASE_URL` at `http://host.docker.internal:11434`; Ollama then runs natively on the host. This is an optional speed path. The default Compose file remains fully self-contained for a fresh clone and for the reviewer.
+
+**`.env.example` variables** (no real secrets; the file is committed, `.env` is ignored):
+
+| Variable | Purpose / default |
+|---|---|
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Local database bootstrap. Password is a placeholder that must be changed in `.env` |
+| `APP_API_DB_PASSWORD`, `APP_WORKER_DB_PASSWORD` | Passwords used by the database init script to create the restricted API role and the separate worker role |
+| `APP_DATABASE_URL` | API connection as the restricted `app_api` role |
+| `WORKER_DATABASE_URL` | Worker connection as the separate `app_worker` role |
+| `JWT_SECRET` | Placeholder; generate a random value for local use |
+| `JWT_EXPIRES_MINUTES` | Access token lifetime, default `30` |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | Inputs to the idempotent admin seed CLI; password placeholder only |
+| `OLLAMA_BASE_URL` | Default `http://ollama:11434`; overridden to `http://host.docker.internal:11434` in the host override |
+| `OLLAMA_CHAT_MODEL` | `qwen3:8b` |
+| `OLLAMA_EMBED_MODEL` | `nomic-embed-text:v1.5` |
+| `UPLOAD_DIR` | `/data/uploads` inside the container |
+| `MAX_UPLOAD_MB` | `20` |
+| `LOGIN_RATE_LIMIT_EMAIL` / `LOGIN_RATE_LIMIT_IP` | Failed-login limits per window |
+| `LOGIN_RATE_WINDOW_MINUTES` | Rate-limit window, default `15` |
+| `LOG_LEVEL` | `INFO` by default |
+| `LANGSMITH_TRACING` | `false` by default; no prompts or contract text leave the machine |
+
+The exact variable names above are reflected in the committed `.env.example`.
+
 ---
 
 ## 3. Data model
@@ -152,6 +199,7 @@ flowchart LR
 - All timestamps are `timestamptz` in UTC. Date-only contract terms are `date`.
 - Character offsets are 0-based, end-exclusive offsets into the canonical extracted document text. Page numbers are 1-based pages of the canonical PDF.
 - Enumerations are native PostgreSQL enums or lookup tables. `clause_types` is a lookup table so routine rule additions do not need a migration.
+- `risk_level` values are `low`, `medium`, `high`, `critical` and `unknown`. Rule `severity` and reviewer-edited risk allow only `low`–`critical`; findings always carry a risk level. `unknown` is used when a quote could not be verified and `needs_manual_review = true` makes the uncertainty explicit.
 - Child rows cascade with the aggregate root they belong to. Immutable rule versions are never deleted; references to them use `RESTRICT`.
 - All application tables live in `public`; LangGraph checkpoint tables live in the `langgraph` schema and are managed by the library.
 
@@ -214,7 +262,7 @@ erDiagram
 |---|---|---|
 | `clause_types` | `code varchar(50) PK`; `label varchar(100) NOT NULL`; `description text NULL`; `sort_order smallint NOT NULL` | Seeded with `liability_cap`, `payment_terms`, `termination`, `confidentiality`, `data_protection`, `renewal`, `other`. Rules should not use `other` as a target type. |
 | `rules` | `id uuid PK`; `created_by uuid NOT NULL`; `current_version_id uuid NULL`; `is_active boolean NOT NULL DEFAULT true`; `created_at`, `updated_at timestamptz NOT NULL` | Logical rule identity. FK `created_by -> users` restrict. FK `current_version_id -> rule_versions` restrict, null only inside the create transaction. Partial index on active rules useful for listing. Rules are deactivated, not deleted. The service allows at most one active required rule per `clause_type` (checked under a row lock to avoid duplicate missing-clause findings). |
-| `rule_versions` | `id uuid PK`; `rule_id uuid NOT NULL`; `version_no int NOT NULL`; `clause_type varchar(50) NOT NULL`; `title varchar(200) NOT NULL`; `preferred_wording text NOT NULL`; `unacceptable_wording text NOT NULL`; `guidance text NULL`; `severity risk_level NOT NULL`; `is_required boolean NOT NULL DEFAULT false`; `embedding vector(768) NOT NULL`; `embedding_model varchar(100) NOT NULL`; `created_by uuid NOT NULL`; `created_at timestamptz NOT NULL` | FK `rule_id -> rules` restrict; FK `clause_type -> clause_types` restrict; FK `created_by -> users` restrict. Unique `(rule_id, version_no)`; unique `(id, rule_id)` as a composite-FK target if needed. Check `version_no >= 1`. Index `(clause_type)`. HNSW cosine index on `embedding`. **Append-only:** no update or delete API for versions. `severity` uses `risk_level` values `low`, `medium`, `high`, `critical`. |
+| `rule_versions` | `id uuid PK`; `rule_id uuid NOT NULL`; `version_no int NOT NULL`; `clause_type varchar(50) NOT NULL`; `title varchar(200) NOT NULL`; `preferred_wording text NOT NULL`; `unacceptable_wording text NOT NULL`; `guidance text NULL`; `severity risk_level NOT NULL`; `is_required boolean NOT NULL DEFAULT false`; `embedding vector(768) NOT NULL`; `embedding_model varchar(100) NOT NULL`; `created_by uuid NOT NULL`; `created_at timestamptz NOT NULL` | FK `rule_id -> rules` restrict; FK `clause_type -> clause_types` restrict; FK `created_by -> users` restrict. Unique `(rule_id, version_no)`; unique `(id, rule_id)` as a composite-FK target if needed. Check `version_no >= 1`. Index `(clause_type)`. HNSW cosine index on `embedding`. **Append-only:** no update or delete API for versions. `severity` uses `risk_level` values `low`, `medium`, `high`, `critical`; check `severity <> 'unknown'`. |
 
 A rule version's embedding is computed from its title, clause type, preferred wording, unacceptable wording and guidance before the transaction publishes the version. Publishing fails if the embedding call fails.
 
@@ -225,8 +273,8 @@ A rule version's embedding is computed from its title, clause type, preferred wo
 | `review_runs` | `id uuid PK`; `contract_id uuid NOT NULL`; `run_no int NOT NULL`; `triggered_by uuid NOT NULL`; `status run_status NOT NULL DEFAULT 'queued'`; `thread_id text NOT NULL`; `graph_version varchar(50) NOT NULL`; `llm_model varchar(100) NOT NULL`; `embedding_model varchar(100) NOT NULL`; `prompt_version varchar(50) NOT NULL`; `resume_requested_at timestamptz NULL`; `error_code varchar(80) NULL`; `error_message text NULL`; `started_at timestamptz NULL`; `completed_at timestamptz NULL`; `created_at timestamptz NOT NULL` | FKs `contract_id -> contracts` cascade, `triggered_by -> users` restrict. Unique `(contract_id, run_no)`; unique `thread_id`. **Partial unique index on `(contract_id)` where status is `queued`, `running`, `awaiting_review` or `building_report`** — one active run per contract. Index `(status, created_at)` for worker polling and `(contract_id, created_at DESC)` for history. Status values: `queued`, `running`, `awaiting_review`, `building_report`, `completed`, `failed`, `cancelled`. Check `run_no >= 1`. |
 | `run_rule_snapshots` | `run_id uuid NOT NULL`; `rule_id uuid NOT NULL`; `rule_version_id uuid NOT NULL`; `created_at timestamptz NOT NULL` | PK `(run_id, rule_version_id)`; unique `(run_id, rule_id)`; FKs to `review_runs` cascade, `rules` restrict, `rule_versions` restrict. This is the exact playbook the run may use. |
 | `run_clause_classifications` | `run_id uuid NOT NULL`; `clause_id uuid NOT NULL`; `clause_type varchar(50) NOT NULL`; `confidence numeric(4,3) NULL`; `needs_manual_review boolean NOT NULL DEFAULT false`; `classifier_model varchar(100) NOT NULL`; `classifier_prompt_version varchar(50) NOT NULL`; `created_at timestamptz NOT NULL` | PK `(run_id, clause_id)`; FK `run_id -> review_runs` cascade; FK `clause_id -> clauses` cascade; FK `clause_type -> clause_types` restrict. Index `(run_id, clause_type)` for missing-clause coverage. Check `confidence BETWEEN 0 AND 1` when present. |
-| `findings` | `id uuid PK`; `run_id uuid NOT NULL`; `contract_id uuid NOT NULL`; `rule_version_id uuid NOT NULL`; `clause_id uuid NULL`; `finding_type finding_type NOT NULL` (`clause_risk`, `missing_clause`); `risk_level risk_level NULL`; `reason text NOT NULL`; `quote text NULL`; `quote_char_start int NULL`; `quote_char_end int NULL`; `page_start int NULL`; `page_end int NULL`; `suggested_wording text NULL`; `needs_manual_review boolean NOT NULL DEFAULT false`; `confidence numeric(4,3) NULL`; `created_at timestamptz NOT NULL` | FK `run_id -> review_runs` cascade; composite FK `(run_id, rule_version_id) -> run_rule_snapshots(run_id, rule_version_id)` so a finding can only cite a rule version pinned in its run; FK `contract_id -> contracts` cascade; composite FK `(contract_id, clause_id) -> clauses(contract_id, id)` so a finding cannot cite another contract's clause. Unique nulls-not-distinct index `(run_id, rule_version_id, finding_type, clause_id)` for idempotent deduplication. Indexes `(run_id, created_at)` and `(contract_id, run_id)`. Checks: `needs_manual_review OR risk_level IS NOT NULL`; `clause_risk` requires `clause_id` and `page_start`; `missing_clause` requires `clause_id IS NULL`, no quote, no page and a non-null `risk_level`; `quote`, `quote_char_start` and `quote_char_end` are either all null or all non-null, with `quote_char_end > quote_char_start`. **Immutable AI output.** |
-| `finding_decisions` | `id uuid PK`; `finding_id uuid NOT NULL`; `reviewer_id uuid NOT NULL`; `action decision_action NOT NULL` (`accept`, `reject`, `edit`); `comment text NOT NULL`; `edited_risk_level risk_level NULL`; `edited_reason text NULL`; `edited_suggested_wording text NULL`; `decided_at`, `updated_at timestamptz NOT NULL` | FK `finding_id -> findings` cascade; FK `reviewer_id -> users` restrict. Unique `finding_id` — one current decision per finding. Index `(reviewer_id)`. Check: `edit` requires at least one edited field; other actions require all edited fields null. `comment` must be non-blank. The original finding is never mutated. |
+| `findings` | `id uuid PK`; `run_id uuid NOT NULL`; `contract_id uuid NOT NULL`; `rule_version_id uuid NOT NULL`; `clause_id uuid NULL`; `finding_type finding_type NOT NULL` (`clause_risk`, `missing_clause`); `risk_level risk_level NOT NULL`; `reason text NOT NULL`; `quote text NULL`; `quote_char_start int NULL`; `quote_char_end int NULL`; `page_start int NULL`; `page_end int NULL`; `suggested_wording text NULL`; `needs_manual_review boolean NOT NULL DEFAULT false`; `confidence numeric(4,3) NULL`; `created_at timestamptz NOT NULL` | FK `run_id -> review_runs` cascade; composite FK `(run_id, rule_version_id) -> run_rule_snapshots(run_id, rule_version_id)` so a finding can only cite a rule version pinned in its run; FK `contract_id -> contracts` cascade; composite FK `(contract_id, clause_id) -> clauses(contract_id, id)` so a finding cannot cite another contract's clause. Unique nulls-not-distinct index `(run_id, rule_version_id, finding_type, clause_id)` for idempotent deduplication. Indexes `(run_id, created_at)` and `(contract_id, run_id)`. Checks: `clause_risk` requires `clause_id` and `page_start`; a `clause_risk` with `needs_manual_review = false` requires a verified quote; a `clause_risk` without a quote must have `needs_manual_review = true` and `risk_level = 'unknown'`; `missing_clause` requires `clause_id IS NULL`, no quote, no page and `risk_level <> 'unknown'`; `quote`, `quote_char_start` and `quote_char_end` are either all null or all non-null, with `quote_char_end > quote_char_start`. **Immutable AI output.** |
+| `finding_decisions` | `id uuid PK`; `finding_id uuid NOT NULL`; `reviewer_id uuid NOT NULL`; `action decision_action NOT NULL` (`accept`, `reject`, `edit`); `comment text NOT NULL`; `edited_risk_level risk_level NULL`; `edited_reason text NULL`; `edited_suggested_wording text NULL`; `decided_at`, `updated_at timestamptz NOT NULL` | FK `finding_id -> findings` cascade; FK `reviewer_id -> users` restrict. Unique `finding_id` — one current decision per finding. Index `(reviewer_id)`. Check: `edit` requires at least one edited field; other actions require all edited fields null; `edited_risk_level` is either null or one of `low`, `medium`, `high`, `critical`; `comment` must be non-blank. The original finding is never mutated. |
 | `reports` | `id uuid PK`; `run_id uuid NOT NULL`; `contract_id uuid NOT NULL`; `schema_version varchar(20) NOT NULL`; `payload jsonb NOT NULL`; `generated_at timestamptz NOT NULL` | Unique `run_id`; FK `run_id -> review_runs` cascade; FK `contract_id -> contracts` cascade. Index `(contract_id, generated_at DESC)`. Written once when the run finishes; immutable. |
 
 #### Supporting and telemetry
@@ -335,7 +383,7 @@ This graph has well over four nodes, multiple conditional branches, bounded loop
 | `assess_clause` | LLM, structured | Compare one clause with candidate rules and return zero or more drafts: rule ID, risk, reason, verbatim quote, suggested wording, confidence and uncertainty flag | Only candidate rule IDs are accepted. No tools are exposed to the model |
 | `verify_quote` | Deterministic | Normalise whitespace/hyphenation, locate the quote inside the clause as an exact substring, map to document offsets and derive the page(s) | Prevents hallucinated evidence and page numbers. A failed quote triggers a retry, not a published finding |
 | `persist_finding` | Deterministic | Insert/upsert a verified `clause_risk` finding | Unique indexes make replay after a worker crash idempotent |
-| `persist_manual_check` | Deterministic | Insert/upsert a manual-check finding with no invented quote; risk is null if the quote could not be verified; page is the clause's page | Uncertainty is surfaced to a human instead of silently dropping or asserting a risk |
+| `persist_manual_check` | Deterministic | Insert/upsert a manual-check finding with no invented quote; if the quote could not be verified, `risk_level = 'unknown'`; page is the clause's page | Uncertainty is surfaced to a human instead of silently dropping or asserting a risk |
 | `check_missing_required` | Deterministic SQL | For each required rule in the snapshot with no clause classified as its type, create a `missing_clause` finding using the rule's severity and preferred wording | Absence is a coverage question. A deterministic check is cheaper and more reliable than asking an LLM whether something is missing |
 | `human_review` | Interrupt | Calls `interrupt()` as its first and only action; pauses with the checkpoint | No side effects before the interrupt, so resuming does not duplicate writes. Decisions are read from the database by the next node |
 | `build_report` | Deterministic | Aggregate original findings, reviewer decisions, rule versions used, token/latency metrics and timestamps; upsert one report | Separate from the interrupt, so resume re-executes this node only. Idempotent upsert makes crash recovery safe |
@@ -380,11 +428,12 @@ Initial chunk parameters are a starting hypothesis. Recall, precision and latenc
 ### 4.6 Rule retrieval and the “not found” behaviour
 
 - Every `rule_versions` row is embedded from its title, clause type, preferred wording, unacceptable wording and guidance. Old versions stay indexed for their own snapshots.
-- For a clause, the retriever first computes the clause embedding (already produced during ingestion) and queries pgvector over rule embeddings with a filter for the run's snapshot version IDs. It takes the top few candidates above a threshold and unions them with exact `clause_type` matches from the snapshot.
+- For a clause, the retriever computes the clause embedding (already produced during ingestion) and queries pgvector over rule embeddings with a filter for the run's snapshot version IDs. It takes the top few candidates above a threshold and unions them with exact `clause_type` matches from the snapshot.
 - The initial candidate count is 4–6 and the cosine threshold will be calibrated against the answer key. Both are config values, recorded on the run via the prompt/retriever version.
 - **No candidate:** the clause is skipped and logged as `no_matching_rule`. The system does not force the model to compare a clause against an irrelevant rule.
 - **Missing required clause:** if no clause is classified as a required type, the deterministic missing check produces a `missing_clause` finding with rule, severity, reason and preferred wording. The report says “not found in the contract” explicitly; it is not a vague free-text answer.
-- **Improvement candidate for Day 4:** before declaring a required clause missing, query contract chunks by the required rule's embedding. A strong semantic match becomes a manual-check item instead of a confident “missing” finding. Baseline and improved versions will be evaluated on the same answer key.
+- **Chosen measured improvement (I1):** the Day 3 baseline uses vector-only rule retrieval (top-k above the initial threshold). The Day 4 improvement adds the exact `clause_type` union and a threshold calibrated on the development split, with everything else held fixed. `docs/evaluation.md` defines the counts and comparison.
+- **Later candidate (not the required single improvement):** before declaring a required clause missing, query contract chunks by the required rule's embedding. A strong semantic match becomes a manual-check item instead of a confident “missing” finding. This is recorded as a possible I2 for future work.
 
 ### 4.7 Prompt-injection boundary
 
@@ -409,6 +458,43 @@ This does not make prompt injection theoretically impossible; it limits the blas
 ### 4.9 Cost and latency telemetry
 
 Every model call writes one `llm_calls` row with node, model, attempt, token counts, latency and cost. Local Ollama has zero API cost, so `cost_usd` defaults to 0; token usage and wall-clock latency are still recorded. If a hosted provider is explicitly configured, its price table supplies `cost_usd`. Run status responses and reports include the aggregated totals.
+
+### 4.10 LangChain component mapping
+
+The brief requires LangChain loaders, splitters, prompts, structured output and retrievers. Each is used at a concrete point rather than only named as a dependency:
+
+| LangChain component | Concrete use | Where |
+|---|---|---|
+| Loader | `PyMuPDFLoader` loads the canonical PDF for both PDF and converted-DOCX contracts and exposes per-page documents. `Docx2txtLoader` performs a lightweight sanity extraction of the original DOCX before conversion so a broken file fails early. | `ensure_ingested` / ingestion service |
+| Splitter | A clause-boundary pass runs first. `RecursiveCharacterTextSplitter` (token-based, via `tiktoken`, separators tuned for numbered clauses, sentences and line breaks) splits only over-long clauses into retrieval chunks and is the fallback when no clause numbering exists. | `ensure_ingested` / ingestion service |
+| Prompts | Versioned `ChatPromptTemplate` instances: a classification system/human pair and an assessment system/human pair. The system message fixes the task and rules; the human message wraps clause and rule evidence in delimiters. Prompt version constants are stored on every run. | `classify_batch`, `assess_clause` |
+| Structured output | Pydantic v2 `ClauseClassificationBatch` and `ClauseAssessment` models passed to `ChatOllama.with_structured_output(..., method="json_schema")`. A thin retry wrapper enforces the attempt limit and validates IDs and enums. | `classify_batch`, `assess_clause` |
+| Retriever | Two custom `BaseRetriever` classes: `SnapshotRuleRetriever` performs the snapshot-filtered pgvector query and exact-type union and returns `Document`s carrying `rule_version_id`; `ContractChunkRetriever` performs contract-scoped chunk retrieval for later semantic checks. They keep SQL-level RLS, contract and snapshot filters that a generic vector-store wrapper would hide. | `retrieve_rules`; optional missing-clause second look |
+| Embeddings | `OllamaEmbeddings` with `nomic-embed-text:v1.5` for chunk/rule ingestion and query embeddings. Stored `embedding_model` values guard against mixing models. | Ingestion, rule publishing, retrievers |
+
+A generic LangChain vector-store wrapper was rejected because the vector columns deliberately live beside their relational parents; the retriever interface gives LangChain interoperability without giving up cascades, RLS or snapshot predicates.
+
+### 4.11 Why LangGraph instead of a chain
+
+A linear LCEL chain would be simpler for a single-pass “prompt in, answer out” task. It is not sufficient here because the review is a long-running, resumable workflow with a human pause:
+
+- **Durable human-in-the-loop pause:** `interrupt()` plus the checkpointer lets the run stop after findings are produced and resume when the reviewer finishes, even days or a process restart later. A chain would need this state, locking and resume handling rebuilt by hand.
+- **Conditional routing and bounded loops:** classification batches, the per-clause loop, the quote-verification retry, the no-candidate skip and the findings/no-findings branch are explicit graph edges with caps.
+- **Crash recovery and cost control:** checkpointing means a worker crash does not re-run ingestion, classification or already assessed clauses. Graph state stays small because large data lives in PostgreSQL.
+- **Observability and testing:** each node has one job and can be tested with fake models; latency and cost are recorded per node.
+- **Deterministic control:** the LLM appears only in two nodes and cannot choose the next node, call tools or widen its own rule set. The graph topology, not the model, controls the flow.
+
+A chain would make the graph diagram look simpler, but the missing pause/resume, retry and recovery behaviour would have to be recreated outside it.
+
+### 4.12 Logging and observability
+
+- **Format:** structured JSON lines to stdout via the Python `logging` module, captured by Docker. One configuration module sets the formatter and `LOG_LEVEL`; no logging setup inside request handlers or nodes.
+- **Correlation:** API middleware generates or accepts a request ID and returns it in responses. A `contextvars` context carries `request_id`; the worker carries `run_id`, `contract_id` and `node` through each graph step. Background jobs never rely on a request context.
+- **Fields:** `timestamp`, `level`, `service` (`api` or `worker`), `event`, `request_id` or `run_id`, optional `user_id`, `contract_id`, `clause_id`, `rule_version_id`, `node`, `attempt`, `duration_ms`, `status`, `error_code` and safe counts such as `clauses_total` or `findings_total`.
+- **Events:** auth success/failure (hashed email only), contract upload/delete, assignment changes, rule publish/version, run status transitions, each graph stage start/finish, retry/manual-check reasons, no-match skips, decisions and report completion.
+- **Never logged:** contract text, quotes, prompts, model responses, passwords, password hashes, JWT values, authorization headers, raw IP addresses or full email addresses. Identifiers and counts are logged instead.
+- **Levels:** `INFO` for stage transitions and audit-worthy actions, `WARNING` for retries, manual checks and unexpected input, `ERROR` for failed runs with a stable error code and exception class. Stack traces are attached for unexpected server errors; validation errors log only safe field names.
+- **No external telemetry:** no LangSmith/LangChain tracing by default; `LANGSMITH_TRACING=false`. Ollama is contacted only through the configured local base URL unless a hosted provider is explicitly enabled.
 
 ---
 
@@ -475,6 +561,8 @@ All paths match the brief exactly, with no added version prefix. JSON is used ex
 - No refresh token or server-side session in the baseline.
 - Login rate limiting is stored in `login_attempts`, for example 10 failed attempts per 15 minutes per email+IP and a broader per-IP cap (defaults configurable by environment). Unknown email and wrong password return the same `401`; unknown emails still run a dummy Argon2 verification to reduce timing differences. Rate limiting returns `429` with `Retry-After`.
 - `POST /auth/register` cannot set a role. Admin accounts are created by an idempotent CLI command using environment or interactive input.
+
+**Authentication versus authorization:** authentication answers “who is calling?” and is established by the JWT (`sub` identifies the user). A missing, expired or invalid token fails authentication with `401`. Authorization answers “may this user do this to this record?” and happens after authentication: the API loads the user's current role from the database, checks the required role and assignment for the route, and returns `403` for a missing capability or `404` for a record outside the caller's scope. RLS and scoped vector predicates are additional authorization layers. The token proves identity; the database and policy decide permission.
 
 ### 5.4 Contract and run semantics
 
@@ -585,8 +673,8 @@ Classification is a small closed-label decision and is efficiently batched (8–
 ### 6.4 Structured model contracts
 
 - **Classification batch:** input is a batch of clauses with stable IDs and the closed list of clause types. Output is an object containing one classification per input clause: `clause_id`, `clause_type`, `confidence`, `needs_manual_review`. Validation requires every input ID exactly once.
-- **Assessment:** input is one clause plus candidate snapshot rules (rule version ID, severity, preferred wording, unacceptable wording, guidance). Output is a list of drafts: `rule_id`, `risk_level`, `reason`, `quote`, `suggested_wording`, `confidence`, `needs_manual_review`. A compliant clause returns an empty list.
-- Both schemas are Pydantic models passed through LangChain `with_structured_output`; invalid output is retried within the bounded limit.
+- **Assessment:** input is one clause plus candidate snapshot rules (rule version ID, severity, preferred wording, unacceptable wording, guidance). Output is a list of drafts: `rule_id`, `risk_level`, `reason`, `quote`, `suggested_wording`, `confidence`, `needs_manual_review`. Draft risk is `low`–`critical`, never `unknown`; if the quote fails verification after both attempts, the backend stores a manual-check finding with `risk_level = 'unknown'`. A compliant clause returns an empty list.
+- Both schemas are Pydantic models passed through LangChain `with_structured_output`; invalid output is retried within the bounded limit. The concrete LangChain component mapping is in [§4.10](#410-langchain-component-mapping).
 - Suggested wording is labelled as a proposal for the reviewer, not legal advice.
 
 ### 6.5 Initial settings to calibrate
@@ -599,11 +687,11 @@ These are starting values, not final claims:
 | Classification batch size | 8–10 clauses |
 | Assessment retry limit | 2 attempts total per clause |
 | Chunk target | 400 tokens, 15% overlap |
-| Rule candidates | top 4–6 plus exact clause-type matches |
-| Similarity threshold | calibrated against the answer key |
+| Rule candidates | top 4–6 above a cosine threshold; target I1 adds exact clause-type matches (baseline B0 is vector-only, top 5, threshold 0.35) |
+| Similarity threshold | calibrated on the development split for I1; baseline fixed at 0.35 |
 | HNSW build parameters | `m=16`, `ef_construction=64` |
 
-The Day 3 baseline and Day 4 improvement will be measured on the same answer key. Candidate improvements include exact-only versus exact-plus-vector retrieval, chunk-size comparisons, semantic second look for missing clauses and enabling model reasoning only for hard cases.
+The Day 3 baseline (B0: vector-only rule retrieval) and Day 4 improvement (I1: exact clause-type union plus calibrated threshold) are measured on the same answer key with everything else held fixed. Chunk size (256/512/800 tokens and 0%/15% overlap) is tuned on the development split only and frozen before the held-out comparison. `docs/evaluation.md` defines the counts, split and comparison; `docs/sample-data.md` defines the 10-contract, 15-rule corpus and answer key.
 
 ### 6.6 Cost and scaling note
 
@@ -632,7 +720,7 @@ The Day 3 baseline and Day 4 improvement will be measured on the same answer key
 
 Day 2 builds the skeleton around this design:
 
-1. Repository scaffold, settings from environment, `.env.example`, Docker Compose base and health checks.
+1. Repository scaffold, settings from environment, the committed `.env.example`, Docker Compose base, Ollama model init and health checks.
 2. Alembic initial migration for the application tables, extensions and indexes; seed `clause_types`.
 3. Auth: registration (reviewer), admin seed CLI, login, `/auth/me`, Argon2id, JWT, login rate limiting.
 4. Role/ownership dependencies and RLS policies; tests connect as the restricted API role.
