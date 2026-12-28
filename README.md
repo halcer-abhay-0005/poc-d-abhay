@@ -30,7 +30,11 @@ The tool **advises**; it never approves a contract. A reviewer always decides.
 
 ## Design documents
 
-- [Architecture and Day 1 design](docs/architecture.md) — problem statement, permissions, data model, review graph, API and model choices.
+- [Architecture and Day 1 design](docs/architecture.md) — problem statement, permissions, data model, review graph, API, model choices and runtime design.
+- [Requirements traceability matrix](docs/requirements-traceability.md) — every brief requirement mapped to design location and delivery stage.
+- [Sample data and answer key](docs/sample-data.md) — 10 synthetic contracts, 15-rule playbook and planted-issue key.
+- [Evaluation protocol](docs/evaluation.md) — split, counting rules, baseline/improvement definitions and reporting template.
+- [`.env.example`](.env.example) — placeholder environment variables; copy to `.env` before local use.
 
 ## Repository rules
 
