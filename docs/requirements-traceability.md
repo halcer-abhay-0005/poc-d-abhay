@@ -1,12 +1,13 @@
 # Requirements Traceability Matrix
 
 - **Status:** living audit of the brief against the repository
-- **Last audited:** 2026-12-28 on branch `docs/requirements-coverage`
+- **Last audited:** 2026-12-29 on branch `feat/day2-backend-foundation`
 - **Scope of this matrix:** every requirement in the Project D brief, including design, delivery and process requirements
 
 **Status legend**
 
 - **Design covered** — satisfied by the design documentation in this repository
+- **Implemented** — built and covered by automated tests on the current branch
 - **Planned** — design exists; implementation/delivery is scheduled on a later day
 - **Open — process** — not yet satisfied and needs a repository or workflow action
 - **Out of baseline** — explicitly deferred stretch goal
@@ -19,17 +20,17 @@ The brief as a whole is not complete until every **Planned** item has been built
 |---|---|---|
 | Assistant checks vendor contracts against company rules and flags risks for a reviewer to accept or reject | [architecture §1](architecture.md#1-problem-statement) | Design covered |
 | The tool advises; a person decides; no automatic approval | [architecture §1](architecture.md#1-problem-statement), [§3.6](architecture.md#36-decisions-locking-and-report-immutability) | Design covered |
-| Legal admin can manage playbook rules, upload contracts and assign reviewers | [architecture §1.3](architecture.md#13-roles-and-permissions), [§5.2](architecture.md#52-endpoints) | Design covered; API planned Day 2 |
-| Reviewer can review assigned contracts and accept, reject or edit findings | [architecture §1.3](architecture.md#13-roles-and-permissions), [§3.6](architecture.md#36-decisions-locking-and-report-immutability) | Design covered; API planned Day 2 |
-| Reviewer cannot edit the playbook or see unassigned contracts | [architecture §1.3](architecture.md#13-roles-and-permissions), [§3.8](architecture.md#38-authorization-in-three-layers), [§5.1](architecture.md#51-conventions) | Design covered; tests planned Day 2 |
+| Legal admin can manage playbook rules, upload contracts and assign reviewers | [architecture §1.3](architecture.md#13-roles-and-permissions), [§5.2](architecture.md#52-endpoints) | Implemented (Day 2 API + tests) |
+| Reviewer can review assigned contracts and accept, reject or edit findings | [architecture §1.3](architecture.md#13-roles-and-permissions), [§3.6](architecture.md#36-decisions-locking-and-report-immutability) | Implemented (Day 2 API + tests) |
+| Reviewer cannot edit the playbook or see unassigned contracts | [architecture §1.3](architecture.md#13-roles-and-permissions), [§3.8](architecture.md#38-authorization-in-three-layers), [§5.1](architecture.md#51-conventions) | Implemented (Day 2 tests) |
 
 ## 2. What to build
 
 | Requirement | Where covered | Status |
 |---|---|---|
-| Register, log in, current user | [architecture §5.2](architecture.md#52-endpoints), [§5.3](architecture.md#53-authentication-details) | Design covered; planned Day 2 |
-| Contract CRUD with PDF/DOCX upload, vendor, dates and status | [architecture §3.3](architecture.md#33-tables-keys-and-indexes), [§5.2](architecture.md#52-endpoints), [§5.4](architecture.md#54-contract-and-run-semantics) | Design covered; planned Day 2 |
-| Playbook rule CRUD: clause type, preferred wording, unacceptable wording, severity | [architecture §3.3](architecture.md#33-tables-keys-and-indexes), [§3.4](architecture.md#34-rule-versioning-and-historical-truth), [§5.2](architecture.md#52-endpoints) | Design covered; planned Day 2 |
+| Register, log in, current user | [architecture §5.2](architecture.md#52-endpoints), [§5.3](architecture.md#53-authentication-details) | Implemented (Day 2) |
+| Contract CRUD with PDF/DOCX upload, vendor, dates and status | [architecture §3.3](architecture.md#33-tables-keys-and-indexes), [§5.2](architecture.md#52-endpoints), [§5.4](architecture.md#54-contract-and-run-semantics) | Implemented (Day 2) |
+| Playbook rule CRUD: clause type, preferred wording, unacceptable wording, severity | [architecture §3.3](architecture.md#33-tables-keys-and-indexes), [§3.4](architecture.md#34-rule-versioning-and-historical-truth), [§5.2](architecture.md#52-endpoints) | Implemented (Day 2) |
 | Review run produces findings with clause, page, rule, risk level, reason and suggested wording | [architecture §3.3](architecture.md#33-tables-keys-and-indexes), [§4.2](architecture.md#42-nodes), [§4.6](architecture.md#46-rule-retrieval-and-the-not-found-behaviour) | Design covered; planned Days 3–4 |
 | Risk level is always present; uncertainty is explicit | [architecture §3.1](architecture.md#31-conventions), [§3.3](architecture.md#33-tables-keys-and-indexes); `unknown` + `needs_manual_review` | Design covered |
 | Accept, reject or edit each finding, with a comment | [architecture §3.6](architecture.md#36-decisions-locking-and-report-immutability), [§5.2](architecture.md#52-endpoints), [§5.6](architecture.md#56-example-edit-and-accept-a-finding) | Design covered; planned Days 2–4 |
@@ -41,9 +42,9 @@ All paths match the brief exactly. Every endpoint below is defined in [architect
 
 | Area | Endpoints from the brief | Status |
 |---|---|---|
-| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Design covered; planned Day 2 |
-| Contracts | `POST /contracts`, `GET /contracts`, `GET /contracts/{id}`, `PATCH /contracts/{id}`, `DELETE /contracts/{id}` | Design covered; planned Day 2 |
-| Playbook | `POST /rules`, `GET /rules`, `GET /rules/{id}`, `PATCH /rules/{id}`, `DELETE /rules/{id}` | Design covered; planned Day 2 |
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Implemented (Day 2) |
+| Contracts | `POST /contracts`, `GET /contracts`, `GET /contracts/{id}`, `PATCH /contracts/{id}`, `DELETE /contracts/{id}` | Implemented (Day 2) |
+| Playbook | `POST /rules`, `GET /rules`, `GET /rules/{id}`, `PATCH /rules/{id}`, `DELETE /rules/{id}` | Implemented (Day 2) |
 | Review | `POST /contracts/{id}/review`, `GET /contracts/{id}/findings`, `PATCH /findings/{id}`, `GET /contracts/{id}/report` | Design covered; planned Days 2–4 |
 
 Additional supporting endpoints are listed in the same section: assignments, run history/status, canonical file download, rule versions, reviewer list and admin cancel.
@@ -64,11 +65,11 @@ Additional supporting endpoints are listed in the same section: assignments, run
 
 | Requirement | Where covered | Status |
 |---|---|---|
-| Store users, contracts, assignments, clauses, rules, review runs, findings and decisions | [architecture §3.2 ER](architecture.md#32-er-diagram), [§3.3 tables](architecture.md#33-tables-keys-and-indexes) | Design covered; migration planned Day 2 |
-| Explain what happens to old findings when a rule changes | [architecture §3.4](architecture.md#34-rule-versioning-and-historical-truth) | Design covered; test planned Day 2 |
+| Store users, contracts, assignments, clauses, rules, review runs, findings and decisions | [architecture §3.2 ER](architecture.md#32-er-diagram), [§3.3 tables](architecture.md#33-tables-keys-and-indexes) | Implemented (migration 0001 + RLS 0002) |
+| Explain what happens to old findings when a rule changes | [architecture §3.4](architecture.md#34-rule-versioning-and-historical-truth) | Implemented (Day 2 tests) |
 | Explain tables, keys and indexes | [architecture §3.3](architecture.md#33-tables-keys-and-indexes) | Design covered |
-| PostgreSQL, SQLAlchemy 2, Alembic migrations, ER diagram | [architecture §2.3](architecture.md#23-technology-baseline), [§3.2](architecture.md#32-er-diagram), [§8](architecture.md#8-handoff-to-implementation) | Design covered; planned Day 2 |
-| What happens to vectors when a record is deleted | [architecture §3.7](architecture.md#37-deletion-and-vectors) | Design covered; test planned Day 2 |
+| PostgreSQL, SQLAlchemy 2, Alembic migrations, ER diagram | [architecture §2.3](architecture.md#23-technology-baseline), [§3.2](architecture.md#32-er-diagram), [§8](architecture.md#8-handoff-to-implementation) | Implemented (Day 2) |
+| What happens to vectors when a record is deleted | [architecture §3.7](architecture.md#37-deletion-and-vectors) | Implemented (Day 2 tests) |
 
 ## 6. Sample data, demo cases and evaluation
 
@@ -84,7 +85,7 @@ Additional supporting endpoints are listed in the same section: assignments, run
 | Demo: compliant contract not flagged heavily | C-02 zero-finding control; held-out false-flag counts | Design covered; planned Day 4 |
 | Demo: changing a rule changes the next run, not past reports | Integration test in [evaluation §7](evaluation.md#7-demo-case-verification-map) | Design covered; planned Days 2–4 |
 | Demo: long contract completes | C-09 end-to-end; latency/tokens recorded | Design covered; planned Day 4 |
-| Demo: reviewer cannot open an unassigned contract | API, RLS and vector-scope tests; `404`/`403` semantics | Design covered; planned Day 2 |
+| Demo: reviewer cannot open an unassigned contract | API, RLS and vector-scope tests; `404`/`403` semantics | Implemented (Day 2) |
 | Use answer key to report planted risks found and false flags, before and after one improvement | [evaluation §4–§5](evaluation.md#4-counting-rules) | Design covered; numbers to be measured Days 3–4 |
 | Remaining failures reported | [evaluation §6.4](evaluation.md#64-remaining-failures-and-error-taxonomy) | Design covered; results planned Day 5 |
 | Stretch: compare two contract versions | Not designed in baseline; listed as stretch in [architecture §1.2](architecture.md#12-scope-boundaries) | Out of baseline (stretch) |
@@ -108,16 +109,16 @@ Additional supporting endpoints are listed in the same section: assignments, run
 
 | Requirement | Where covered | Status |
 |---|---|---|
-| FastAPI, Pydantic v2, CRUD, pagination, correct status codes, error handling, OpenAPI docs | [architecture §2.3](architecture.md#23-technology-baseline), [§5.1–§5.2](architecture.md#51-conventions) | Design covered; planned Day 2 |
-| pytest with the LLM mocked | [architecture §6.1](architecture.md#61-decision-summary), [§8](architecture.md#8-handoff-to-implementation) | Design covered; tests planned Day 2 onward |
-| Logging | [architecture §4.12](architecture.md#412-logging-and-observability) | Design covered; planned Day 2 |
-| Config from environment variables | [architecture §2.4](architecture.md#24-local-runtime-docker-compose-and-environment), [`.env.example`](../.env.example) | `.env.example` committed placeholder; loading planned Day 2 |
-| Docker Compose starts everything; `.env.example` provided | [architecture §2.4](architecture.md#24-local-runtime-docker-compose-and-environment); `.env.example` exists | Design and example covered; Compose files planned Day 2 |
-| Passwords stored only as Argon2 hashes | [architecture §3.3](architecture.md#33-tables-keys-and-indexes), [§5.3](architecture.md#53-authentication-details) | Design covered; planned Day 2 |
-| JWT access tokens that expire | [architecture §5.3](architecture.md#53-authentication-details) | Design covered; planned Day 2 |
-| Roles and ownership checked on the server, in the database and in vector search | [architecture §3.8](architecture.md#38-authorization-in-three-layers) | Design covered; planned Days 2 and 4 |
-| Login rate limiting and same error for wrong email or password | [architecture §5.3](architecture.md#53-authentication-details) | Design covered; planned Day 2 |
-| Tests proving `401`, `403` and one user cannot read another's records | [architecture §8](architecture.md#8-handoff-to-implementation), [evaluation §7](evaluation.md#7-demo-case-verification-map) | Planned Day 2 |
+| FastAPI, Pydantic v2, CRUD, pagination, correct status codes, error handling, OpenAPI docs | [architecture §2.3](architecture.md#23-technology-baseline), [§5.1–§5.2](architecture.md#51-conventions) | Implemented (Day 2) |
+| pytest with the LLM mocked | [architecture §6.1](architecture.md#61-decision-summary), [§8](architecture.md#8-handoff-to-implementation) | Implemented (Day 2 tests) onward |
+| Logging | [architecture §4.12](architecture.md#412-logging-and-observability) | Implemented (Day 2) |
+| Config from environment variables | [architecture §2.4](architecture.md#24-local-runtime-docker-compose-and-environment), [`.env.example`](../.env.example), `app/config.py` | Implemented (pydantic-settings, Day 2) |
+| Docker Compose starts everything; `.env.example` provided | [architecture §2.4](architecture.md#24-local-runtime-docker-compose-and-environment); `.env.example` exists | Implemented (Compose base + host override + Dockerfile) |
+| Passwords stored only as Argon2 hashes | [architecture §3.3](architecture.md#33-tables-keys-and-indexes), [§5.3](architecture.md#53-authentication-details) | Implemented (Day 2) |
+| JWT access tokens that expire | [architecture §5.3](architecture.md#53-authentication-details) | Implemented (Day 2) |
+| Roles and ownership checked on the server, in the database and in vector search | [architecture §3.8](architecture.md#38-authorization-in-three-layers) | Implemented at the API and database layers on Day 2; vector-scope test on Day 4 |
+| Login rate limiting and same error for wrong email or password | [architecture §5.3](architecture.md#53-authentication-details) | Implemented (Day 2) |
+| Tests proving `401`, `403` and one user cannot read another's records | [architecture §8](architecture.md#8-handoff-to-implementation), [evaluation §7](evaluation.md#7-demo-case-verification-map) | Implemented (Day 2) |
 | JWT contents; authentication versus authorization | [architecture §5.3](architecture.md#53-authentication-details) | Design covered |
 | Is the contract sent to an outside company? | Local-only default in [architecture §2.4](architecture.md#24-local-runtime-docker-compose-and-environment), [§4.12](architecture.md#412-logging-and-observability), [§6.1](architecture.md#61-decision-summary); hosted provider only by explicit opt-in | Design covered |
 
@@ -148,20 +149,20 @@ Additional supporting endpoints are listed in the same section: assignments, run
 | Requirement | Evidence | Status |
 |---|---|---|
 | One private repository named `poc-d-<name>`, shared with the reviewer on Day 1 | Remote is `poc-d-abhay`; unauthenticated GitHub API lookup returns `404`, consistent with private; reviewer sharing not verifiable from this machine because `gh` is not authenticated | **Open — process:** confirm privacy and reviewer access |
-| At least 3 small commits per working day, Conventional Commits | `92e6927 docs: add day 1 architecture and design` on `main`, plus four focused commits on `docs/requirements-coverage`: architecture coverage, env template, sample data/evaluation design, traceability matrix | **Met for Day 1; merge via PR pending** |
-| Feature branches, merged to `main` through pull requests | The initial root commit was pushed directly to `main`. Day 1 requirement-coverage work is on branch `docs/requirements-coverage`, to be pushed and opened as a PR | **Open — process:** PR not yet opened/merged; first commit was a direct-to-main exception |
+| At least 3 small commits per working day, Conventional Commits | Day 1 merged via PR #1; Day 2 work is eight focused Conventional Commits on `feat/day2-backend-foundation` (`chore` → `feat(db)` → `feat(auth)` → `feat(api)` → `feat(rules)` → `test` → `feat(runtime)` → `docs`) | **Met for Days 1–2** |
+| Feature branches, merged to `main` through pull requests | Day 1 merged via PR #1. Day 2 work is on `feat/day2-backend-foundation`; push and PR are intentionally held until the Day 2 checklist is confirmed | **Day 2 branch ready; PR pending** |
 | No secrets, virtual environments, database files or large binaries | `.gitignore` and placeholder-only `.env.example`; synthetic PDFs are generated and small, or rebuilt if over the size threshold | **Satisfied so far** |
-| Repository with clean history | Pending current changes and future day commits/PRs | **Planned** |
+| Repository with clean history | Day 1 merged; Day 2 branch has small, explainable commits and a clean working tree | **Day 2 ready; PR pending** |
 | No copied work or committed secret; able to explain core code | Ongoing discipline; synthetic corpus and documented reasons | **Ongoing** |
 
 ## 12. Grading areas
 
 | Grading area | Points | Covered by | Delivery status |
 |---|---:|---|---|
-| Working system, runs from a fresh clone | 20 | Compose design, env example, planned implementation | Not yet built |
-| API, authentication and database design | 15 | Architecture §2–§3, §5, §8 | Design covered; build planned Day 2 |
+| Working system, runs from a fresh clone | 20 | Compose base, env example, Day 2 API implementation; full review pipeline still Days 3–4 | Day 2 system built; full system later |
+| API, authentication and database design | 15 | Architecture §2–§3, §5, §8; implemented routers, RLS and tests | Implemented (Day 2) |
 | RAG and graph quality | 20 | Architecture §4, §6; evaluation §5 | Design covered; build Days 3–4 |
 | Evaluation | 10 | Sample-data and evaluation docs | Protocol covered; results Days 3–5 |
-| Code, tests and git history | 10 | Quality/security rows above; git rules rows | Tests and git process pending |
+| Code, tests and git history | 10 | 31 pytest tests; Conventional Commits on Day 2 branch | Tests passing; PR pending |
 | Documentation and report | 10 | Architecture, sample data, evaluation, traceability; approach report and README setup pending | Partial |
 | Presentation and defence | 15 | Interview-question map above; slides, recording and rehearsal pending | Planned Day 5 |
