@@ -728,3 +728,18 @@ Day 2 builds the skeleton around this design:
 6. pytest coverage for `401`, `403`, unassigned `404`/isolation, rule versioning and snapshots, with model calls mocked.
 
 The graph, ingestion, retrieval and evaluation follow on Days 3–4 as described above.
+
+---
+
+## 9. Implementation notes (Days 2–4)
+
+These notes record small implementation details that refine the baseline above without changing its decisions.
+
+- **Migration connection:** Alembic runs as the owner role via `MIGRATION_DATABASE_URL` (added to `.env.example`); the running API and worker still use the restricted `app_api` and `app_worker` roles.
+- **LangGraph schema:** migration `4c1d7e9a2f30` creates the `langgraph` schema and grants `USAGE, CREATE` to `app_worker`; `AsyncPostgresSaver.setup()` creates its checkpoint tables there using `-csearch_path=langgraph`.
+- **Reviewer start-review policy:** migration `6d3a8b1c4e50` adds RLS policies so an assigned reviewer may insert a `review_runs` row and snapshot, insert `run_rule_snapshots`, and update the contract's status to `in_review`; an admin still cannot write `finding_decisions` (read-only policy only).
+- **Rule locking:** single-required-rule enforcement and version numbering use `pg_advisory_xact_lock` keyed by clause type and rule id instead of table row locks, so the restricted API role needs no `UPDATE` grant on `clause_types`.
+- **Providers and settings:** `EMBEDDING_PROVIDER` and `LLM_PROVIDER` select `ollama` (default) or the deterministic test provider `fake`. Retrieval mode (`vector_only` for B0, `hybrid` for I1), threshold, top-k, classification batch size and assessment attempt cap are environment settings (`RETRIEVAL_MODE`, `RETRIEVAL_THRESHOLD`, `RETRIEVAL_TOP_K`, `CLASSIFICATION_BATCH_SIZE`, `ASSESSMENT_MAX_ATTEMPTS`).
+- **Canonical text coordinates:** ingestion normalises each canonical PDF page and keeps a page-range index over the normalised document text; clause, chunk and quote character offsets are 0-based offsets into that canonical text and pages are derived by `page_for_offset`. Quote verification normalises whitespace/hyphenation and maps the matched substring back to original clause offsets, so `page_start`/`page_end` are never supplied by a model.
+- **Evaluation runner:** `python -m app.cli.eval run` uploads the corpus, seeds the 15 rules through the real rule service, runs the LangGraph pipeline with the worker session and scores findings against `sample_data/answer_key.json` using the matching rules in `docs/evaluation.md`. B0/I1 differ only by `--retrieval-mode` and threshold; reviewer decisions are auto-accepted only in this harness so runs can complete and reports can be built.
+- **Docker runtime:** the API/worker image installs headless LibreOffice (`libreoffice-writer`) for DOCX → canonical PDF conversion; `worker` uses the same image with command `python -m app.worker`. The worker is added to the default Compose stack.

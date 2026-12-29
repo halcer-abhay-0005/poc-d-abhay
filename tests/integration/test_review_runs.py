@@ -80,7 +80,7 @@ async def test_review_authorization_and_cancel(
     cid, reviewer_id, _ = await _setup_contract_with_assignment(
         client, admin_headers, reviewer_headers, make_pdf
     )
-    unassigned = await make_user("other@example.test", full_name="Other")
+    await make_user("other@example.test", full_name="Other")
     from tests.conftest import REVIEWER_PASSWORD
 
     token = (
