@@ -145,7 +145,7 @@ async def test_rls_hides_unassigned_rows_and_admin_cannot_decide(
             assert hidden_finding == 0
             # reviewer updates on contracts are blocked by RLS (no matching policy)
             result = await conn.execute(
-                "UPDATE contracts SET status = 'review_complete' WHERE id = $1", data["cid"]
+                "UPDATE contracts SET status = 'review_complete' WHERE id = $1", data["cid2"]
             )
             assert result.endswith(" 0")
             # reviewer cannot see rules without identity? they can read rules when authenticated

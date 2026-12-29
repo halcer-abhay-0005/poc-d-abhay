@@ -28,6 +28,11 @@ os.environ.update(
         "WORKER_DATABASE_URL": TEST_WORKER_URL,
         "MIGRATION_DATABASE_URL": TEST_OWNER_URL,
         "EMBEDDING_PROVIDER": "fake",
+        "LLM_PROVIDER": "fake",
+        "OLLAMA_CHAT_MODEL": "fake-chat",
+        "OLLAMA_EMBED_MODEL": "fake-embedding-768",
+        "RETRIEVAL_MODE": "hybrid",
+        "RETRIEVAL_THRESHOLD": "0.35",
         "UPLOAD_DIR": UPLOAD_TMP,
         "MAX_UPLOAD_MB": "2",
         "JWT_SECRET": "test-secret-that-is-long-enough-for-tests",
@@ -71,6 +76,9 @@ def _recreate_database() -> None:
 
 _recreate_database()
 
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine  # noqa: E402
+
+from app.config import get_settings  # noqa: E402
 from app.db.session import dispose_engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.security.passwords import hash_password  # noqa: E402
@@ -198,3 +206,21 @@ async def upload_contract(client, admin_headers, make_pdf):
         return response.json()
 
     return _upload
+
+
+@pytest.fixture
+def settings():
+    return get_settings()
+
+
+@pytest.fixture
+async def worker_core():
+    engine = create_async_engine(TEST_WORKER_URL)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    yield engine, factory
+    await engine.dispose()
+
+
+@pytest.fixture
+def sample_path():
+    return Path(__file__).resolve().parents[1] / "sample_data"
