@@ -27,6 +27,13 @@ class Settings(BaseSettings):
     ollama_embed_model: str = "nomic-embed-text:v1.5"
 
     embedding_provider: str = "ollama"
+    llm_provider: str = "ollama"
+
+    retrieval_mode: str = "hybrid"
+    retrieval_threshold: float = 0.35
+    retrieval_top_k: int = 5
+    classification_batch_size: int = 10
+    assessment_max_attempts: int = 2
 
     upload_dir: str = "./uploads"
     max_upload_mb: int = 20
