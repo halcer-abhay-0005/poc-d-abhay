@@ -121,7 +121,16 @@ The corpus generator and answer key live in `sample_data/` (10 synthetic contrac
 python sample_data/build_corpus.py      # needs PyMuPDF + reportlab + python-docx
 ```
 
-Run a full corpus evaluation (B0 baseline = `vector_only` top-5 threshold 0.35; I1 improvement = `hybrid` exact-type union + calibrated threshold):
+Run the Day 3 20-check smoke baseline (B0 = `vector_only`, top-5, threshold 0.35; contracts and checks in `sample_data/smoke20.json`):
+
+```bash
+docker compose run --rm -v "$PWD/eval_results:/app/eval_results" worker \
+  python -m app.cli.eval run --label B0-smoke20 --smoke20 \
+  --retrieval-mode vector_only --threshold 0.35 \
+  --output /app/eval_results/B0_smoke20.json
+```
+
+Run the full 30-check corpus evaluation for the before/after report (I1 = `hybrid`, exact-type union + calibrated threshold 0.707 from `sample_data/threshold_calibration.json`):
 
 ```bash
 docker compose run --rm -v "$PWD/eval_results:/app/eval_results" worker \
@@ -129,8 +138,14 @@ docker compose run --rm -v "$PWD/eval_results:/app/eval_results" worker \
   --output /app/eval_results/B0.json
 
 docker compose run --rm -v "$PWD/eval_results:/app/eval_results" worker \
-  python -m app.cli.eval run --label I1 --retrieval-mode hybrid --threshold 0.35 \
+  python -m app.cli.eval run --label I1 --retrieval-mode hybrid --threshold 0.707 \
   --output /app/eval_results/I1.json
+```
+
+Recompute the development-split threshold calibration with real embeddings:
+
+```bash
+docker compose run --rm worker python -m app.cli.calibrate_threshold
 ```
 
 For a fast offline pipeline check set `EMBEDDING_PROVIDER=fake LLM_PROVIDER=fake OLLAMA_EMBED_MODEL=fake-embedding-768 OLLAMA_CHAT_MODEL=fake-chat`; the deterministic fake provider is only for tests and smoke checks.
