@@ -9,7 +9,7 @@ class ApiModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class Page(BaseModel, Generic[T]):
+class Page(BaseModel, Generic[T]):  # noqa: UP046
     items: list[T]
     total: int
     limit: int

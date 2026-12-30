@@ -39,9 +39,7 @@ from app.db.enums import (
 
 
 def _uuid_pk() -> Mapped[uuid.UUID]:
-    return mapped_column(
-        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
-    )
+    return mapped_column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
 
 
 def _created_at() -> Mapped[datetime]:
@@ -58,17 +56,11 @@ def _updated_at() -> Mapped[datetime]:
 
 
 user_role_enum = Enum(UserRole, name="user_role", values_callable=lambda e: [x.value for x in e])
-contract_status_enum = Enum(
-    ContractStatus, name="contract_status", values_callable=lambda e: [x.value for x in e]
-)
+contract_status_enum = Enum(ContractStatus, name="contract_status", values_callable=lambda e: [x.value for x in e])
 run_status_enum = Enum(RunStatus, name="run_status", values_callable=lambda e: [x.value for x in e])
 risk_level_enum = Enum(RiskLevel, name="risk_level", values_callable=lambda e: [x.value for x in e])
-finding_type_enum = Enum(
-    FindingType, name="finding_type", values_callable=lambda e: [x.value for x in e]
-)
-decision_action_enum = Enum(
-    DecisionAction, name="decision_action", values_callable=lambda e: [x.value for x in e]
-)
+finding_type_enum = Enum(FindingType, name="finding_type", values_callable=lambda e: [x.value for x in e])
+decision_action_enum = Enum(DecisionAction, name="decision_action", values_callable=lambda e: [x.value for x in e])
 
 
 class User(Base):
@@ -89,15 +81,9 @@ class Assignment(Base):
     __tablename__ = "assignments"
     __table_args__ = (Index("ix_assignments_reviewer_contract", "reviewer_id", "contract_id"),)
 
-    contract_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), primary_key=True
-    )
-    reviewer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True
-    )
-    assigned_by: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
-    )
+    contract_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), primary_key=True)
+    reviewer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True)
+    assigned_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     assigned_at: Mapped[datetime] = _created_at()
 
 
@@ -124,12 +110,8 @@ class Contract(Base):
     vendor_name: Mapped[str] = mapped_column(String(200), nullable=False)
     effective_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
-    status: Mapped[ContractStatus] = mapped_column(
-        contract_status_enum, nullable=False, server_default=text("'uploaded'")
-    )
-    created_by: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
-    )
+    status: Mapped[ContractStatus] = mapped_column(contract_status_enum, nullable=False, server_default=text("'uploaded'"))
+    created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     original_filename: Mapped[str] = mapped_column(Text, nullable=False)
     storage_key: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     canonical_key: Mapped[str | None] = mapped_column(Text, nullable=True, unique=True)
@@ -156,9 +138,7 @@ class Clause(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    contract_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False
-    )
+    contract_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False)
     clause_index: Mapped[int] = mapped_column(Integer, nullable=False)
     section_label: Mapped[str | None] = mapped_column(String(300), nullable=True)
     text: Mapped[str] = mapped_column(Text, nullable=False)
@@ -189,12 +169,8 @@ class ClauseChunk(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    clause_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clauses.id", ondelete="CASCADE"), nullable=False
-    )
-    contract_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False
-    )
+    clause_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("clauses.id", ondelete="CASCADE"), nullable=False)
+    contract_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     page_start: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -227,9 +203,7 @@ class Rule(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    created_by: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
-    )
+    created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     current_version_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey(
@@ -263,13 +237,9 @@ class RuleVersion(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    rule_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("rules.id", ondelete="RESTRICT"), nullable=False
-    )
+    rule_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("rules.id", ondelete="RESTRICT"), nullable=False)
     version_no: Mapped[int] = mapped_column(Integer, nullable=False)
-    clause_type: Mapped[str] = mapped_column(
-        String(50), ForeignKey("clause_types.code", ondelete="RESTRICT"), nullable=False
-    )
+    clause_type: Mapped[str] = mapped_column(String(50), ForeignKey("clause_types.code", ondelete="RESTRICT"), nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     preferred_wording: Mapped[str] = mapped_column(Text, nullable=False)
     unacceptable_wording: Mapped[str] = mapped_column(Text, nullable=False)
@@ -278,9 +248,7 @@ class RuleVersion(Base):
     is_required: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     embedding: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
     embedding_model: Mapped[str] = mapped_column(String(100), nullable=False)
-    created_by: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
-    )
+    created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -293,9 +261,7 @@ class ReviewRun(Base):
             "uq_review_runs_one_active_per_contract",
             "contract_id",
             unique=True,
-            postgresql_where=text(
-                "status IN ('queued', 'running', 'awaiting_review', 'building_report')"
-            ),
+            postgresql_where=text("status IN ('queued', 'running', 'awaiting_review', 'building_report')"),
         ),
         Index("ix_review_runs_status_created_at", "status", "created_at"),
         Index("ix_review_runs_contract_created_at", text("contract_id"), text("created_at DESC")),
@@ -303,24 +269,16 @@ class ReviewRun(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    contract_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False
-    )
+    contract_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False)
     run_no: Mapped[int] = mapped_column(Integer, nullable=False)
-    triggered_by: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
-    )
-    status: Mapped[RunStatus] = mapped_column(
-        run_status_enum, nullable=False, server_default=text("'queued'")
-    )
+    triggered_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    status: Mapped[RunStatus] = mapped_column(run_status_enum, nullable=False, server_default=text("'queued'"))
     thread_id: Mapped[str] = mapped_column(Text, nullable=False)
     graph_version: Mapped[str] = mapped_column(String(50), nullable=False)
     llm_model: Mapped[str] = mapped_column(String(100), nullable=False)
     embedding_model: Mapped[str] = mapped_column(String(100), nullable=False)
     prompt_version: Mapped[str] = mapped_column(String(50), nullable=False)
-    resume_requested_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    resume_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     error_code: Mapped[str | None] = mapped_column(String(80), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -332,12 +290,8 @@ class RunRuleSnapshot(Base):
     __tablename__ = "run_rule_snapshots"
     __table_args__ = (UniqueConstraint("run_id", "rule_id", name="uq_run_rule_snapshots_run_rule"),)
 
-    run_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), primary_key=True
-    )
-    rule_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("rules.id", ondelete="RESTRICT"), nullable=False
-    )
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), primary_key=True)
+    rule_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("rules.id", ondelete="RESTRICT"), nullable=False)
     rule_version_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("rule_versions.id", ondelete="RESTRICT"), primary_key=True
     )
@@ -354,19 +308,11 @@ class RunClauseClassification(Base):
         ),
     )
 
-    run_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), primary_key=True
-    )
-    clause_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("clauses.id", ondelete="CASCADE"), primary_key=True
-    )
-    clause_type: Mapped[str] = mapped_column(
-        String(50), ForeignKey("clause_types.code", ondelete="RESTRICT"), nullable=False
-    )
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), primary_key=True)
+    clause_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("clauses.id", ondelete="CASCADE"), primary_key=True)
+    clause_type: Mapped[str] = mapped_column(String(50), ForeignKey("clause_types.code", ondelete="RESTRICT"), nullable=False)
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(4, 3), nullable=True)
-    needs_manual_review: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
-    )
+    needs_manual_review: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     classifier_model: Mapped[str] = mapped_column(String(100), nullable=False)
     classifier_prompt_version: Mapped[str] = mapped_column(String(50), nullable=False)
     created_at: Mapped[datetime] = _created_at()
@@ -423,12 +369,8 @@ class Finding(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    run_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), nullable=False
-    )
-    contract_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False
-    )
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), nullable=False)
+    contract_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False)
     rule_version_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     clause_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     finding_type: Mapped[FindingType] = mapped_column(finding_type_enum, nullable=False)
@@ -440,9 +382,7 @@ class Finding(Base):
     page_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
     page_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
     suggested_wording: Mapped[str | None] = mapped_column(Text, nullable=True)
-    needs_manual_review: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
-    )
+    needs_manual_review: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(4, 3), nullable=True)
     created_at: Mapped[datetime] = _created_at()
 
@@ -453,13 +393,11 @@ class FindingDecision(Base):
         Index("ix_finding_decisions_reviewer_id", "reviewer_id"),
         CheckConstraint("length(btrim(comment)) > 0", name="comment_non_blank"),
         CheckConstraint(
-            "action = 'edit' OR (edited_risk_level IS NULL AND edited_reason IS NULL "
-            "AND edited_suggested_wording IS NULL)",
+            "action = 'edit' OR (edited_risk_level IS NULL AND edited_reason IS NULL AND edited_suggested_wording IS NULL)",
             name="non_edit_has_no_edited_fields",
         ),
         CheckConstraint(
-            "action <> 'edit' OR (edited_risk_level IS NOT NULL OR edited_reason IS NOT NULL "
-            "OR edited_suggested_wording IS NOT NULL)",
+            "action <> 'edit' OR (edited_risk_level IS NOT NULL OR edited_reason IS NOT NULL OR edited_suggested_wording IS NOT NULL)",
             name="edit_has_edited_field",
         ),
         CheckConstraint(
@@ -475,9 +413,7 @@ class FindingDecision(Base):
         nullable=False,
         unique=True,
     )
-    reviewer_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
-    )
+    reviewer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     action: Mapped[DecisionAction] = mapped_column(decision_action_enum, nullable=False)
     comment: Mapped[str] = mapped_column(Text, nullable=False)
     edited_risk_level: Mapped[RiskLevel | None] = mapped_column(risk_level_enum, nullable=True)
@@ -495,12 +431,8 @@ class Report(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    run_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), nullable=False
-    )
-    contract_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False
-    )
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), nullable=False)
+    contract_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False)
     schema_version: Mapped[str] = mapped_column(String(20), nullable=False)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     generated_at: Mapped[datetime] = _created_at()
@@ -511,20 +443,14 @@ class LlmCall(Base):
     __table_args__ = (Index("ix_llm_calls_run_node", "run_id", "node"),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    run_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), nullable=False
-    )
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("review_runs.id", ondelete="CASCADE"), nullable=False)
     node: Mapped[str] = mapped_column(String(50), nullable=False)
     model: Mapped[str] = mapped_column(String(100), nullable=False)
     attempt: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"))
     prompt_tokens: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    completion_tokens: Mapped[int] = mapped_column(
-        Integer, nullable=False, server_default=text("0")
-    )
+    completion_tokens: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
-    cost_usd: Mapped[Decimal] = mapped_column(
-        Numeric(12, 6), nullable=False, server_default=text("0")
-    )
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, server_default=text("0"))
     created_at: Mapped[datetime] = _created_at()
 
 

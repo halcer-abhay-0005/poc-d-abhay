@@ -33,9 +33,7 @@ async def start_review(
     session: AsyncSession = Depends(db_session),
     settings: Settings = Depends(settings_dep),
 ) -> ReviewStartResponse:
-    run = await review_service.start_review_response(
-        session, contract_id=contract_id, user=user, settings=settings
-    )
+    run = await review_service.start_review_response(session, contract_id=contract_id, user=user, settings=settings)
     status_url = f"/runs/{run.id}"
     response.headers["Location"] = status_url
     return ReviewStartResponse(run_id=run.id, status=run.status, status_url=status_url)
@@ -49,9 +47,7 @@ async def list_contract_runs(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(db_session),
 ) -> Page[RunResponse]:
-    runs, total = await review_service.list_run_responses(
-        session, contract_id=contract_id, user=user, limit=limit, offset=offset
-    )
+    runs, total = await review_service.list_run_responses(session, contract_id=contract_id, user=user, limit=limit, offset=offset)
     return Page[RunResponse](items=runs, total=total, limit=limit, offset=offset)
 
 
@@ -108,9 +104,7 @@ async def decide_finding(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(db_session),
 ) -> DecisionResponse:
-    return await review_service.decide_finding(
-        session, finding_id=finding_id, user=user, payload=payload
-    )
+    return await review_service.decide_finding(session, finding_id=finding_id, user=user, payload=payload)
 
 
 @router.get("/contracts/{contract_id}/report", response_model=ReportResponse)
@@ -120,6 +114,4 @@ async def get_report(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(db_session),
 ) -> ReportResponse:
-    return await review_service.get_report(
-        session, contract_id=contract_id, user=user, run_id=run_id
-    )
+    return await review_service.get_report(session, contract_id=contract_id, user=user, run_id=run_id)

@@ -63,9 +63,7 @@ class OllamaLLMProvider:
         usage = Usage(model=self.model_name, latency_ms=latency_ms)
         return result["parsed"], _usage_from_raw(usage, result.get("raw"))
 
-    async def classify_batch(
-        self, clauses: list[ClauseInput], clause_types: list[str]
-    ) -> ClassificationResult:
+    async def classify_batch(self, clauses: list[ClauseInput], clause_types: list[str]) -> ClassificationResult:
         messages = await classification_prompt.aformat_messages(
             clause_types=", ".join(clause_types),
             evidence=format_clauses_for_prompt(clauses),

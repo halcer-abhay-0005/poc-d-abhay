@@ -45,9 +45,7 @@ async def _prepare_contract(client, admin_headers, reviewer_headers, filename: s
     assert response.status_code == 201, response.text
     contract_id = response.json()["id"]
     reviewer_id = (await client.get("/auth/me", headers=reviewer_headers)).json()["id"]
-    assign = await client.put(
-        f"/contracts/{contract_id}/assignments/{reviewer_id}", headers=admin_headers
-    )
+    assign = await client.put(f"/contracts/{contract_id}/assignments/{reviewer_id}", headers=admin_headers)
     assert assign.status_code == 204
     return contract_id
 
@@ -64,13 +62,9 @@ def _build_graph(worker_core, settings, llm_provider):
     return engine, factory, build_review_graph(deps, InMemorySaver())
 
 
-async def test_full_review_flow_with_human_decisions_and_frozen_report(
-    client, admin_headers, reviewer_headers, worker_core, settings, db
-):
+async def test_full_review_flow_with_human_decisions_and_frozen_report(client, admin_headers, reviewer_headers, worker_core, settings, db):
     await _seed_rules(client, admin_headers)
-    cid = await _prepare_contract(
-        client, admin_headers, reviewer_headers, "C-01_nimbus_analytics_saas.pdf", "C-01"
-    )
+    cid = await _prepare_contract(client, admin_headers, reviewer_headers, "C-01_nimbus_analytics_saas.pdf", "C-01")
     started = await client.post(f"/contracts/{cid}/review", headers=admin_headers)
     assert started.status_code == 202
     run_id = uuid.UUID(started.json()["run_id"])
@@ -81,9 +75,7 @@ async def test_full_review_flow_with_human_decisions_and_frozen_report(
     async with factory() as session:
         run = await session.get(ReviewRun, run_id)
         assert run.status == "awaiting_review"
-        findings = list(
-            (await session.execute(select(Finding).where(Finding.run_id == run_id))).scalars()
-        )
+        findings = list((await session.execute(select(Finding).where(Finding.run_id == run_id))).scalars())
         assert len(findings) == 3
         assert all(f.needs_manual_review is False and f.quote for f in findings)
         assert all(f.page_start is not None and f.page_start >= 1 for f in findings)
@@ -207,14 +199,8 @@ async def test_full_review_flow_with_human_decisions_and_frozen_report(
                 load_title_to_rule_key,
             )
 
-            entry = next(
-                c
-                for c in load_answer_key(ROOT / "sample_data")["contracts"]
-                if c["contract_id"] == "C-01"
-            )
-            scored = await evaluate_run(
-                owner_session, run_id, entry, load_title_to_rule_key(ROOT / "sample_data")
-            )
+            entry = next(c for c in load_answer_key(ROOT / "sample_data")["contracts"] if c["contract_id"] == "C-01")
+            scored = await evaluate_run(owner_session, run_id, entry, load_title_to_rule_key(ROOT / "sample_data"))
             assert scored["expected"] == 3
             assert scored["tp"] == 3 and scored["fp"] == 0 and scored["fn"] == 0
         await owner_engine.dispose()
@@ -232,9 +218,7 @@ async def test_full_review_flow_with_human_decisions_and_frozen_report(
     # frozen report does not change when a rule is edited afterwards
     rules = (await client.get("/rules", headers=admin_headers)).json()["items"]
     target = next(r for r in rules if r["current_version"]["title"] == "Minimum liability cap")
-    patched = await client.patch(
-        f"/rules/{target['id']}", headers=admin_headers, json={"title": "New cap title"}
-    )
+    patched = await client.patch(f"/rules/{target['id']}", headers=admin_headers, json={"title": "New cap title"})
     assert patched.status_code == 200
     after = await client.get(f"/contracts/{cid}/report", headers=reviewer_headers)
     assert after.json()["payload"] == payload
@@ -260,22 +244,14 @@ async def make_other_reviewer(client, db):
     return {"Authorization": f"Bearer {token}"}
 
 
-async def test_missing_liability_cap_is_reported_deterministically(
-    client, admin_headers, reviewer_headers, worker_core, settings, db
-):
+async def test_missing_liability_cap_is_reported_deterministically(client, admin_headers, reviewer_headers, worker_core, settings, db):
     await _seed_rules(client, admin_headers)
-    cid = await _prepare_contract(
-        client, admin_headers, reviewer_headers, "C-03_helios_cloud_subscription.pdf", "C-03"
-    )
-    run_id = uuid.UUID(
-        (await client.post(f"/contracts/{cid}/review", headers=admin_headers)).json()["run_id"]
-    )
+    cid = await _prepare_contract(client, admin_headers, reviewer_headers, "C-03_helios_cloud_subscription.pdf", "C-03")
+    run_id = uuid.UUID((await client.post(f"/contracts/{cid}/review", headers=admin_headers)).json()["run_id"])
     engine, factory, graph = _build_graph(worker_core, settings, FakeLLMProvider())
     await process_next_run(engine, factory, graph)
     async with factory() as session:
-        findings = list(
-            (await session.execute(select(Finding).where(Finding.run_id == run_id))).scalars()
-        )
+        findings = list((await session.execute(select(Finding).where(Finding.run_id == run_id))).scalars())
         assert len(findings) == 1
         finding = findings[0]
         assert finding.finding_type == "missing_clause"
@@ -284,23 +260,16 @@ async def test_missing_liability_cap_is_reported_deterministically(
         assert finding.page_start is None
         version_title = await session.scalar(
             select(__import__("app.db.models", fromlist=["RuleVersion"]).RuleVersion.title).where(
-                __import__("app.db.models", fromlist=["RuleVersion"]).RuleVersion.id
-                == finding.rule_version_id
+                __import__("app.db.models", fromlist=["RuleVersion"]).RuleVersion.id == finding.rule_version_id
             )
         )
         assert version_title == "Minimum liability cap"
 
 
-async def test_unverifiable_quote_retries_then_creates_manual_check(
-    client, admin_headers, reviewer_headers, worker_core, settings, db
-):
+async def test_unverifiable_quote_retries_then_creates_manual_check(client, admin_headers, reviewer_headers, worker_core, settings, db):
     await _seed_rules(client, admin_headers)
-    cid = await _prepare_contract(
-        client, admin_headers, reviewer_headers, "C-01_nimbus_analytics_saas.pdf", "C-01"
-    )
-    run_id = uuid.UUID(
-        (await client.post(f"/contracts/{cid}/review", headers=admin_headers)).json()["run_id"]
-    )
+    cid = await _prepare_contract(client, admin_headers, reviewer_headers, "C-01_nimbus_analytics_saas.pdf", "C-01")
+    run_id = uuid.UUID((await client.post(f"/contracts/{cid}/review", headers=admin_headers)).json()["run_id"])
 
     def always_bad(clause, rules):
         from app.llm.schemas import AssessmentDraft
@@ -324,9 +293,7 @@ async def test_unverifiable_quote_retries_then_creates_manual_check(
     async with factory() as session:
         run = await session.get(ReviewRun, run_id)
         assert run.status == "awaiting_review"
-        findings = list(
-            (await session.execute(select(Finding).where(Finding.run_id == run_id))).scalars()
-        )
+        findings = list((await session.execute(select(Finding).where(Finding.run_id == run_id))).scalars())
         assert len(findings) == 1
         finding = findings[0]
         assert finding.needs_manual_review is True
@@ -344,21 +311,15 @@ async def test_unverifiable_quote_retries_then_creates_manual_check(
         assert second_attempts == 1
 
 
-async def test_postgres_checkpointer_survives_worker_restart(
-    client, admin_headers, reviewer_headers, worker_core, settings, db
-):
+async def test_postgres_checkpointer_survives_worker_restart(client, admin_headers, reviewer_headers, worker_core, settings, db):
     from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
     from app.worker import checkpointer_dsn
     from tests.conftest import TEST_WORKER_URL
 
     await _seed_rules(client, admin_headers)
-    cid = await _prepare_contract(
-        client, admin_headers, reviewer_headers, "C-01_nimbus_analytics_saas.pdf", "C-01"
-    )
-    run_id = uuid.UUID(
-        (await client.post(f"/contracts/{cid}/review", headers=admin_headers)).json()["run_id"]
-    )
+    cid = await _prepare_contract(client, admin_headers, reviewer_headers, "C-01_nimbus_analytics_saas.pdf", "C-01")
+    run_id = uuid.UUID((await client.post(f"/contracts/{cid}/review", headers=admin_headers)).json()["run_id"])
     engine, factory = worker_core
     dsn = checkpointer_dsn(TEST_WORKER_URL)
     dependencies = GraphDependencies(
@@ -381,9 +342,7 @@ async def test_postgres_checkpointer_survives_worker_restart(
     async with AsyncPostgresSaver.from_conn_string(dsn) as saver2:
         await saver2.setup()
         graph2 = build_review_graph(dependencies, saver2)
-        findings = (
-            await client.get(f"/contracts/{cid}/findings", headers=reviewer_headers)
-        ).json()["items"]
+        findings = (await client.get(f"/contracts/{cid}/findings", headers=reviewer_headers)).json()["items"]
         for item in findings:
             decided = await client.patch(
                 f"/findings/{item['id']}",

@@ -35,9 +35,7 @@ class AssessmentResult:
 class LLMProvider:
     model_name: str
 
-    async def classify_batch(
-        self, clauses: list[ClauseInput], clause_types: list[str]
-    ) -> ClassificationResult:
+    async def classify_batch(self, clauses: list[ClauseInput], clause_types: list[str]) -> ClassificationResult:
         raise NotImplementedError
 
     async def assess_clause(self, clause: ClauseInput, rules: list[RuleInput]) -> AssessmentResult:

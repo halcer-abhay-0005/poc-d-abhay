@@ -34,7 +34,7 @@ TRIGGERS: dict[str, list[str]] = {
     "Invoice disputes": ["no right to dispute invoices"],
     "Termination for convenience": ["may not terminate for convenience"],
     "Termination for cause and cure": ["without a cure period"],
-    "Refund of prepaid fees": ["non-refundable in all cases"],
+    "Refund of prepaid fees": ["refundable in all cases"],
     "Confidentiality obligations": ["may disclose Customer information freely"],
     "Return or destruction": ["no obligation to return or destroy"],
     "Data protection and security": ["may sell or reuse personal data"],
@@ -72,9 +72,7 @@ class FakeLLMProvider:
         self.classify_calls = 0
         self.assess_calls = 0
 
-    async def classify_batch(
-        self, clauses: list[ClauseInput], clause_types: list[str]
-    ) -> ClassificationResult:
+    async def classify_batch(self, clauses: list[ClauseInput], clause_types: list[str]) -> ClassificationResult:
         self.classify_calls += 1
         if self.classifier is not None:
             items = self.classifier(clauses, clause_types)
@@ -149,9 +147,7 @@ class FakeLLMProvider:
                     break
         return AssessmentResult(
             drafts=drafts,
-            usage=Usage(
-                model=self.model_name, prompt_tokens=80, completion_tokens=20 * max(1, len(drafts))
-            ),
+            usage=Usage(model=self.model_name, prompt_tokens=80, completion_tokens=20 * max(1, len(drafts))),
         )
 
 

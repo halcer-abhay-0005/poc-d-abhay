@@ -75,12 +75,8 @@ async def create_review_run(
     # Visibility check (admin or assigned reviewer) -> 404 outside scope.
     await contract_service.get_contract_or_404(session, user, contract_id)
 
-    await session.execute(
-        select(func.pg_advisory_xact_lock(func.hashtext(f"review_run:{contract_id}")))
-    )
-    contract = await session.scalar(
-        select(Contract).where(Contract.id == contract_id, Contract.deleted_at.is_(None))
-    )
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"review_run:{contract_id}"))))
+    contract = await session.scalar(select(Contract).where(Contract.id == contract_id, Contract.deleted_at.is_(None)))
     if contract is None:
         raise AppError("not_found", "Contract not found.", 404)
 
@@ -127,14 +123,7 @@ async def create_review_run(
     if not active_rules:
         raise AppError("no_active_rule", "At least one active playbook rule is required.", 409)
 
-    max_run_no = (
-        await session.scalar(
-            select(func.coalesce(func.max(ReviewRun.run_no), 0)).where(
-                ReviewRun.contract_id == contract_id
-            )
-        )
-        or 0
-    )
+    max_run_no = await session.scalar(select(func.coalesce(func.max(ReviewRun.run_no), 0)).where(ReviewRun.contract_id == contract_id)) or 0
     run_id = uuid.uuid4()
     run = ReviewRun(
         id=run_id,
@@ -152,9 +141,7 @@ async def create_review_run(
     await session.flush()
 
     for rule_id, rule_version_id in active_rules:
-        session.add(
-            RunRuleSnapshot(run_id=run_id, rule_id=rule_id, rule_version_id=rule_version_id)
-        )
+        session.add(RunRuleSnapshot(run_id=run_id, rule_id=rule_id, rule_version_id=rule_version_id))
 
     contract.status = ContractStatus.in_review
     contract.updated_at = datetime.now(UTC)
@@ -183,29 +170,19 @@ async def list_runs(
 ) -> tuple[list[ReviewRun], int]:
     await contract_service.get_contract_or_404(session, user, contract_id)
     conditions = [ReviewRun.contract_id == contract_id]
-    total = (
-        await session.scalar(select(func.count()).select_from(ReviewRun).where(*conditions)) or 0
-    )
+    total = await session.scalar(select(func.count()).select_from(ReviewRun).where(*conditions)) or 0
     rows = await session.execute(
-        select(ReviewRun)
-        .where(*conditions)
-        .order_by(ReviewRun.created_at.desc(), ReviewRun.id.desc())
-        .limit(limit)
-        .offset(offset)
+        select(ReviewRun).where(*conditions).order_by(ReviewRun.created_at.desc(), ReviewRun.id.desc()).limit(limit).offset(offset)
     )
     return list(rows.scalars().all()), total
 
 
 async def get_run_or_404(session: AsyncSession, user: User, run_id: uuid.UUID) -> ReviewRun:
     stmt = (
-        select(ReviewRun)
-        .join(Contract, Contract.id == ReviewRun.contract_id)
-        .where(ReviewRun.id == run_id, Contract.deleted_at.is_(None))
+        select(ReviewRun).join(Contract, Contract.id == ReviewRun.contract_id).where(ReviewRun.id == run_id, Contract.deleted_at.is_(None))
     )
     if user.role != UserRole.admin:
-        stmt = stmt.join(Assignment, Assignment.contract_id == Contract.id).where(
-            Assignment.reviewer_id == user.id
-        )
+        stmt = stmt.join(Assignment, Assignment.contract_id == Contract.id).where(Assignment.reviewer_id == user.id)
     run = await session.scalar(stmt)
     if run is None:
         raise AppError("not_found", "Run not found.", 404)
@@ -226,9 +203,7 @@ async def list_run_responses(
     limit: int,
     offset: int,
 ) -> tuple[list[RunResponse], int]:
-    runs, total = await list_runs(
-        session, contract_id=contract_id, user=user, limit=limit, offset=offset
-    )
+    runs, total = await list_runs(session, contract_id=contract_id, user=user, limit=limit, offset=offset)
     responses = [_run_response(run, await _metrics_for_run(session, run.id)) for run in runs]
     return responses, total
 
@@ -244,9 +219,7 @@ async def cancel_run(session: AsyncSession, run_id: uuid.UUID) -> RunResponse:
     run.error_message = "Run cancelled by an administrator."
     now = datetime.now(UTC)
     run.completed_at = now
-    contract = await session.scalar(
-        select(Contract).where(Contract.id == run.contract_id).with_for_update()
-    )
+    contract = await session.scalar(select(Contract).where(Contract.id == run.contract_id).with_for_update())
     if contract is not None:
         previous_completed = await session.scalar(
             select(func.count())
@@ -257,9 +230,7 @@ async def cancel_run(session: AsyncSession, run_id: uuid.UUID) -> RunResponse:
                 ReviewRun.id != run.id,
             )
         )
-        contract.status = (
-            ContractStatus.review_complete if previous_completed else ContractStatus.uploaded
-        )
+        contract.status = ContractStatus.review_complete if previous_completed else ContractStatus.uploaded
         contract.updated_at = now
     await session.flush()
     await session.refresh(run)
@@ -282,10 +253,7 @@ from app.schemas.review import (  # noqa: E402
 
 async def _latest_run_id(session: AsyncSession, contract_id: uuid.UUID) -> uuid.UUID | None:
     return await session.scalar(
-        select(ReviewRun.id)
-        .where(ReviewRun.contract_id == contract_id)
-        .order_by(ReviewRun.created_at.desc(), ReviewRun.id.desc())
-        .limit(1)
+        select(ReviewRun.id).where(ReviewRun.contract_id == contract_id).order_by(ReviewRun.created_at.desc(), ReviewRun.id.desc()).limit(1)
     )
 
 
@@ -305,9 +273,7 @@ async def list_findings(
         if run_id is None:
             return [], 0
     else:
-        run = await session.scalar(
-            select(ReviewRun.id).where(ReviewRun.id == run_id, ReviewRun.contract_id == contract_id)
-        )
+        run = await session.scalar(select(ReviewRun.id).where(ReviewRun.id == run_id, ReviewRun.contract_id == contract_id))
         if run is None:
             raise AppError("not_found", "Run not found.", 404)
 
@@ -318,10 +284,7 @@ async def list_findings(
         conditions.append(FindingDecision.action == DecisionAction(decision_filter))
 
     count_stmt = (
-        select(func.count())
-        .select_from(Finding)
-        .outerjoin(FindingDecision, FindingDecision.finding_id == Finding.id)
-        .where(*conditions)
+        select(func.count()).select_from(Finding).outerjoin(FindingDecision, FindingDecision.finding_id == Finding.id).where(*conditions)
     )
     total = await session.scalar(count_stmt) or 0
     rows = await session.execute(
@@ -343,9 +306,7 @@ async def list_findings(
                 reviewer_id=decision.reviewer_id,
                 decided_at=decision.decided_at,
                 updated_at=decision.updated_at,
-                edited_risk_level=(
-                    decision.edited_risk_level.value if decision.edited_risk_level else None
-                ),
+                edited_risk_level=(decision.edited_risk_level.value if decision.edited_risk_level else None),
                 edited_reason=decision.edited_reason,
                 edited_suggested_wording=decision.edited_suggested_wording,
             )
@@ -391,9 +352,7 @@ async def decide_finding(
         raise AppError("not_found", "Finding not found.", 404)
     await contract_service.get_contract_or_404(session, user, finding.contract_id)
 
-    await session.execute(
-        select(func.pg_advisory_xact_lock(func.hashtext(f"run_decisions:{finding.run_id}")))
-    )
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"run_decisions:{finding.run_id}"))))
     run = await session.get(ReviewRun, finding.run_id)
     if run is None or finding.contract_id is None:
         raise AppError("not_found", "Run not found.", 404)
@@ -408,14 +367,10 @@ async def decide_finding(
     edited_reason: str | None = None
     edited_wording: str | None = None
     edited = payload.edited
-    edited_present = edited is not None and any(
-        value is not None for value in (edited.risk_level, edited.reason, edited.suggested_wording)
-    )
+    edited_present = edited is not None and any(value is not None for value in (edited.risk_level, edited.reason, edited.suggested_wording))
     if payload.action == "edit":
         if not edited_present:
-            raise AppError(
-                "validation_error", "An edit decision requires at least one edited field.", 422
-            )
+            raise AppError("validation_error", "An edit decision requires at least one edited field.", 422)
         assert edited is not None
         if edited.risk_level is not None:
             if edited.risk_level not in DECISION_RISK_LEVELS:
@@ -433,22 +388,16 @@ async def decide_finding(
         if edited.suggested_wording is not None:
             cleaned = edited.suggested_wording.strip()
             if not cleaned:
-                raise AppError(
-                    "validation_error", "edited.suggested_wording must not be blank.", 422
-                )
+                raise AppError("validation_error", "edited.suggested_wording must not be blank.", 422)
             edited_wording = cleaned
-    elif payload.edited is not None and any(
-        value is not None for value in (edited.risk_level, edited.reason, edited.suggested_wording)
-    ):
+    elif payload.edited is not None and any(value is not None for value in (edited.risk_level, edited.reason, edited.suggested_wording)):
         raise AppError(
             "validation_error",
             "Edited fields are only allowed when action is edit.",
             422,
         )
 
-    existing = await session.scalar(
-        select(FindingDecision).where(FindingDecision.finding_id == finding.id)
-    )
+    existing = await session.scalar(select(FindingDecision).where(FindingDecision.finding_id == finding.id))
     if existing is not None and existing.reviewer_id != user.id:
         raise AppError("forbidden", "Another reviewer has already decided this finding.", 403)
     action_enum = DecisionAction(payload.action)
@@ -519,16 +468,12 @@ async def get_report(
         .where(Report.contract_id == contract_id, ReviewRun.contract_id == contract_id)
     )
     if run_id is not None:
-        run = await session.scalar(
-            select(ReviewRun.id).where(ReviewRun.id == run_id, ReviewRun.contract_id == contract_id)
-        )
+        run = await session.scalar(select(ReviewRun.id).where(ReviewRun.id == run_id, ReviewRun.contract_id == contract_id))
         if run is None:
             raise AppError("not_found", "Run not found.", 404)
         stmt = stmt.where(Report.run_id == run_id)
     else:
-        stmt = stmt.where(ReviewRun.status == RunStatus.completed).order_by(
-            Report.generated_at.desc(), Report.id.desc()
-        )
+        stmt = stmt.where(ReviewRun.status == RunStatus.completed).order_by(Report.generated_at.desc(), Report.id.desc())
     report = await session.scalar(stmt.limit(1))
     if report is None:
         raise AppError("report_not_available", "No completed report exists for this contract.", 409)

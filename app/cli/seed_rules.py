@@ -53,9 +53,7 @@ async def seed_rules(seed_path: Path) -> int:
                 )
                 return 1
             existing_rows = await session.execute(
-                select(Rule, RuleVersion)
-                .join(RuleVersion, Rule.current_version_id == RuleVersion.id)
-                .where(Rule.is_active.is_(True))
+                select(Rule, RuleVersion).join(RuleVersion, Rule.current_version_id == RuleVersion.id).where(Rule.is_active.is_(True))
             )
             existing = list(existing_rows.all())
             for item in items:

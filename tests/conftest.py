@@ -214,6 +214,14 @@ def settings():
 
 
 @pytest.fixture
+async def owner_core():
+    engine = create_async_engine(TEST_OWNER_URL)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    yield engine, factory
+    await engine.dispose()
+
+
+@pytest.fixture
 async def worker_core():
     engine = create_async_engine(TEST_WORKER_URL)
     factory = async_sessionmaker(engine, expire_on_commit=False)

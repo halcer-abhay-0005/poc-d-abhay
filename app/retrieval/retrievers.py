@@ -110,10 +110,7 @@ async def retrieve_rule_candidates(
 
 
 def candidate_to_document(candidate: RuleCandidate) -> Document:
-    content = (
-        f"{candidate.title}\nPreferred: {candidate.preferred_wording}\n"
-        f"Unacceptable: {candidate.unacceptable_wording}"
-    )
+    content = f"{candidate.title}\nPreferred: {candidate.preferred_wording}\nUnacceptable: {candidate.unacceptable_wording}"
     return Document(
         page_content=content,
         metadata={
@@ -177,9 +174,7 @@ class ContractChunkRetriever(BaseRetriever):
         raise NotImplementedError("Use ainvoke for async retrieval.")
 
     async def _aget_relevant_documents(self, query: str, *, run_manager=None) -> list[Document]:
-        distance_expr = ClauseChunk.embedding.cosine_distance(self.query_embedding).label(
-            "distance"
-        )
+        distance_expr = ClauseChunk.embedding.cosine_distance(self.query_embedding).label("distance")
         stmt = (
             select(ClauseChunk, distance_expr)
             .join(Contract, Contract.id == ClauseChunk.contract_id)

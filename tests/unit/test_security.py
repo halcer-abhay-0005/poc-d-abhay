@@ -28,9 +28,7 @@ def test_password_policy_and_hashing():
 
 
 def test_jwt_round_trip_and_expiry():
-    settings = Settings(
-        jwt_secret="unit-test-secret-that-is-long-enough-123456", jwt_expires_minutes=30
-    )
+    settings = Settings(jwt_secret="unit-test-secret-that-is-long-enough-123456", jwt_expires_minutes=30)
     user_id = uuid.uuid4()
     token, expires_in = create_access_token(user_id, settings)
     assert expires_in == 1800

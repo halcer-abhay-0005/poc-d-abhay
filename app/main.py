@@ -34,11 +34,7 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def request_id_middleware(request: Request, call_next):
         incoming = request.headers.get("X-Request-ID", "")
-        request_id = (
-            incoming
-            if incoming and len(incoming) <= 64 and incoming.replace("-", "").isalnum()
-            else str(uuid.uuid4())
-        )
+        request_id = incoming if incoming and len(incoming) <= 64 and incoming.replace("-", "").isalnum() else str(uuid.uuid4())
         token = request_id_var.set(request_id)
         try:
             response = await call_next(request)

@@ -71,9 +71,7 @@ async def _mark_failed(
                     ReviewRun.id != run.id,
                 )
             )
-            contract.status = (
-                ContractStatus.review_complete if previous else ContractStatus.uploaded
-            )
+            contract.status = ContractStatus.review_complete if previous else ContractStatus.uploaded
             contract.updated_at = now
         await session.commit()
 
@@ -157,18 +155,14 @@ async def process_next_run(
     for run_id in candidate_ids:
         lock_key = f"run:{run_id}"
         async with engine.connect() as lock_connection:
-            acquired = await lock_connection.scalar(
-                text("SELECT pg_try_advisory_lock(hashtext(:key))"), {"key": lock_key}
-            )
+            acquired = await lock_connection.scalar(text("SELECT pg_try_advisory_lock(hashtext(:key))"), {"key": lock_key})
             if not acquired:
                 await lock_connection.rollback()
                 continue
             try:
                 processed = await _process_claimed_run(session_factory, graph, run_id)
             finally:
-                await lock_connection.execute(
-                    text("SELECT pg_advisory_unlock(hashtext(:key))"), {"key": lock_key}
-                )
+                await lock_connection.execute(text("SELECT pg_advisory_unlock(hashtext(:key))"), {"key": lock_key})
                 await lock_connection.commit()
             if processed:
                 return True

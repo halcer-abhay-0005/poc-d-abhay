@@ -12,9 +12,7 @@ def validate_password(password: str, email: str) -> None:
         problems.append("at least 12 characters")
     if len(password) > 200:
         problems.append("at most 200 characters")
-    if password.strip().lower() == email.strip().lower() or (
-        email and email.lower() in password.lower() and len(password) < 20
-    ):
+    if password.strip().lower() == email.strip().lower() or (email and email.lower() in password.lower() and len(password) < 20):
         problems.append("must not be based on the email address")
     if problems:
         raise ValueError("Password " + ", ".join(problems) + ".")

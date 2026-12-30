@@ -106,46 +106,30 @@ def _visible_contract_filters(user: User, contract_id: uuid.UUID | None = None):
     return conditions
 
 
-async def list_contracts(
-    session: AsyncSession, user: User, limit: int, offset: int
-) -> tuple[list[Contract], int]:
+async def list_contracts(session: AsyncSession, user: User, limit: int, offset: int) -> tuple[list[Contract], int]:
     conditions = _visible_contract_filters(user)
     stmt = select(Contract).where(*conditions)
     count_stmt = select(func.count()).select_from(Contract).where(*conditions)
     if user.role != UserRole.admin:
-        stmt = stmt.join(Assignment, Assignment.contract_id == Contract.id).where(
-            Assignment.reviewer_id == user.id
-        )
-        count_stmt = count_stmt.join(Assignment, Assignment.contract_id == Contract.id).where(
-            Assignment.reviewer_id == user.id
-        )
+        stmt = stmt.join(Assignment, Assignment.contract_id == Contract.id).where(Assignment.reviewer_id == user.id)
+        count_stmt = count_stmt.join(Assignment, Assignment.contract_id == Contract.id).where(Assignment.reviewer_id == user.id)
     total = await session.scalar(count_stmt) or 0
-    rows = await session.execute(
-        stmt.order_by(Contract.created_at.desc(), Contract.id.desc()).limit(limit).offset(offset)
-    )
+    rows = await session.execute(stmt.order_by(Contract.created_at.desc(), Contract.id.desc()).limit(limit).offset(offset))
     return list(rows.scalars().all()), total
 
 
-async def get_contract_or_404(
-    session: AsyncSession, user: User, contract_id: uuid.UUID
-) -> Contract:
+async def get_contract_or_404(session: AsyncSession, user: User, contract_id: uuid.UUID) -> Contract:
     stmt = select(Contract).where(*_visible_contract_filters(user, contract_id))
     if user.role != UserRole.admin:
-        stmt = stmt.join(Assignment, Assignment.contract_id == Contract.id).where(
-            Assignment.reviewer_id == user.id
-        )
+        stmt = stmt.join(Assignment, Assignment.contract_id == Contract.id).where(Assignment.reviewer_id == user.id)
     contract = await session.scalar(stmt)
     if contract is None:
         raise AppError("not_found", "Contract not found.", 404)
     return contract
 
 
-async def update_contract(
-    session: AsyncSession, contract_id: uuid.UUID, fields: dict[str, object]
-) -> Contract:
-    contract = await session.scalar(
-        select(Contract).where(Contract.id == contract_id, Contract.deleted_at.is_(None))
-    )
+async def update_contract(session: AsyncSession, contract_id: uuid.UUID, fields: dict[str, object]) -> Contract:
+    contract = await session.scalar(select(Contract).where(Contract.id == contract_id, Contract.deleted_at.is_(None)))
     if contract is None:
         raise AppError("not_found", "Contract not found.", 404)
 
@@ -162,18 +146,12 @@ async def update_contract(
     return contract
 
 
-async def delete_contract(
-    session: AsyncSession, contract_id: uuid.UUID, storage: FileStorage
-) -> None:
-    contract = await session.scalar(
-        select(Contract).where(Contract.id == contract_id, Contract.deleted_at.is_(None))
-    )
+async def delete_contract(session: AsyncSession, contract_id: uuid.UUID, storage: FileStorage) -> None:
+    contract = await session.scalar(select(Contract).where(Contract.id == contract_id, Contract.deleted_at.is_(None)))
     if contract is None:
         raise AppError("not_found", "Contract not found.", 404)
 
-    run_count = await session.scalar(
-        select(func.count()).select_from(ReviewRun).where(ReviewRun.contract_id == contract_id)
-    )
+    run_count = await session.scalar(select(func.count()).select_from(ReviewRun).where(ReviewRun.contract_id == contract_id))
     files_to_delete: list[str] = []
     if (run_count or 0) == 0:
         files_to_delete = [contract.storage_key]
@@ -189,25 +167,17 @@ async def delete_contract(
 
 
 async def list_assignments(session: AsyncSession, contract_id: uuid.UUID) -> list[Assignment]:
-    contract = await session.scalar(
-        select(Contract.id).where(Contract.id == contract_id, Contract.deleted_at.is_(None))
-    )
+    contract = await session.scalar(select(Contract.id).where(Contract.id == contract_id, Contract.deleted_at.is_(None)))
     if contract is None:
         raise AppError("not_found", "Contract not found.", 404)
     rows = await session.execute(
-        select(Assignment)
-        .where(Assignment.contract_id == contract_id)
-        .order_by(Assignment.assigned_at, Assignment.reviewer_id)
+        select(Assignment).where(Assignment.contract_id == contract_id).order_by(Assignment.assigned_at, Assignment.reviewer_id)
     )
     return list(rows.scalars().all())
 
 
-async def assign_reviewer(
-    session: AsyncSession, contract_id: uuid.UUID, reviewer_id: uuid.UUID, admin: User
-) -> None:
-    contract = await session.scalar(
-        select(Contract.id).where(Contract.id == contract_id, Contract.deleted_at.is_(None))
-    )
+async def assign_reviewer(session: AsyncSession, contract_id: uuid.UUID, reviewer_id: uuid.UUID, admin: User) -> None:
+    contract = await session.scalar(select(Contract.id).where(Contract.id == contract_id, Contract.deleted_at.is_(None)))
     if contract is None:
         raise AppError("not_found", "Contract not found.", 404)
     reviewer = await session.scalar(select(User).where(User.id == reviewer_id))
@@ -215,45 +185,27 @@ async def assign_reviewer(
         raise AppError("not_found", "Reviewer not found.", 404)
     if reviewer.role != UserRole.reviewer or not reviewer.is_active:
         raise AppError("invalid_reviewer", "Assigned user must be an active reviewer.", 422)
-    existing = await session.scalar(
-        select(Assignment).where(
-            Assignment.contract_id == contract_id, Assignment.reviewer_id == reviewer_id
-        )
-    )
+    existing = await session.scalar(select(Assignment).where(Assignment.contract_id == contract_id, Assignment.reviewer_id == reviewer_id))
     if existing is None:
-        session.add(
-            Assignment(contract_id=contract_id, reviewer_id=reviewer_id, assigned_by=admin.id)
-        )
+        session.add(Assignment(contract_id=contract_id, reviewer_id=reviewer_id, assigned_by=admin.id))
         await session.flush()
 
 
-async def unassign_reviewer(
-    session: AsyncSession, contract_id: uuid.UUID, reviewer_id: uuid.UUID
-) -> None:
-    contract = await session.scalar(
-        select(Contract.id).where(Contract.id == contract_id, Contract.deleted_at.is_(None))
-    )
+async def unassign_reviewer(session: AsyncSession, contract_id: uuid.UUID, reviewer_id: uuid.UUID) -> None:
+    contract = await session.scalar(select(Contract.id).where(Contract.id == contract_id, Contract.deleted_at.is_(None)))
     if contract is None:
         raise AppError("not_found", "Contract not found.", 404)
     assignment = await session.scalar(
-        select(Assignment).where(
-            Assignment.contract_id == contract_id, Assignment.reviewer_id == reviewer_id
-        )
+        select(Assignment).where(Assignment.contract_id == contract_id, Assignment.reviewer_id == reviewer_id)
     )
     if assignment is not None:
         await session.delete(assignment)
         await session.flush()
 
 
-async def list_active_reviewers(
-    session: AsyncSession, limit: int, offset: int
-) -> tuple[list[User], int]:
+async def list_active_reviewers(session: AsyncSession, limit: int, offset: int) -> tuple[list[User], int]:
     base = select(User).where(User.role == UserRole.reviewer, User.is_active.is_(True))
-    count_q = (
-        select(func.count())
-        .select_from(User)
-        .where(User.role == UserRole.reviewer, User.is_active.is_(True))
-    )
+    count_q = select(func.count()).select_from(User).where(User.role == UserRole.reviewer, User.is_active.is_(True))
     total = await session.scalar(count_q) or 0
     rows = await session.execute(base.order_by(User.full_name, User.id).limit(limit).offset(offset))
     return list(rows.scalars().all()), total

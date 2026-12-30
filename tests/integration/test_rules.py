@@ -29,9 +29,7 @@ async def test_rule_create_version_patch_delete_flow(client, admin_headers, db):
     assert rule["current_version"]["embedding_model"] == "fake-embedding-768"
     assert rule["current_version"]["title"] == "Minimum liability cap"
 
-    identical = await client.patch(
-        f"/rules/{rid}", headers=admin_headers, json={"title": "Minimum liability cap"}
-    )
+    identical = await client.patch(f"/rules/{rid}", headers=admin_headers, json={"title": "Minimum liability cap"})
     assert identical.status_code == 200
     assert identical.json()["current_version"]["version_no"] == 1
 
@@ -76,21 +74,11 @@ async def test_rule_create_version_patch_delete_flow(client, admin_headers, db):
 
 
 async def test_rule_validation_and_duplicate_required(client, admin_headers, reviewer_headers):
-    assert (
-        await client.post("/rules", headers=reviewer_headers, json=payload())
-    ).status_code == 403
-    assert (
-        await client.post("/rules", headers=admin_headers, json=payload(clause_type="other"))
-    ).status_code == 422
-    assert (
-        await client.post("/rules", headers=admin_headers, json=payload(clause_type="nope"))
-    ).status_code == 422
-    assert (
-        await client.post("/rules", headers=admin_headers, json=payload(severity="unknown"))
-    ).status_code == 422
-    assert (
-        await client.post("/rules", headers=admin_headers, json=payload(severity="critical"))
-    ).status_code == 201
+    assert (await client.post("/rules", headers=reviewer_headers, json=payload())).status_code == 403
+    assert (await client.post("/rules", headers=admin_headers, json=payload(clause_type="other"))).status_code == 422
+    assert (await client.post("/rules", headers=admin_headers, json=payload(clause_type="nope"))).status_code == 422
+    assert (await client.post("/rules", headers=admin_headers, json=payload(severity="unknown"))).status_code == 422
+    assert (await client.post("/rules", headers=admin_headers, json=payload(severity="critical"))).status_code == 201
     duel = await client.post("/rules", headers=admin_headers, json=payload(title="Second required"))
     assert duel.status_code == 409
     assert duel.json()["error"]["code"] == "duplicate_required_rule"
@@ -117,12 +105,8 @@ async def test_rule_read_permissions_and_inactive_filter(client, admin_headers, 
     assert (await client.get("/rules", headers=reviewer_headers)).status_code == 200
     assert (await client.get(f"/rules/{rid}", headers=reviewer_headers)).status_code == 200
     assert (await client.get(f"/rules/{rid}/versions", headers=reviewer_headers)).status_code == 200
-    assert (
-        await client.get("/rules?include_inactive=true", headers=reviewer_headers)
-    ).status_code == 403
-    assert (
-        await client.patch(f"/rules/{rid}", headers=reviewer_headers, json={"title": "x"})
-    ).status_code == 403
+    assert (await client.get("/rules?include_inactive=true", headers=reviewer_headers)).status_code == 403
+    assert (await client.patch(f"/rules/{rid}", headers=reviewer_headers, json={"title": "x"})).status_code == 403
     assert (await client.delete(f"/rules/{rid}", headers=reviewer_headers)).status_code == 403
 
 
@@ -153,13 +137,9 @@ async def test_required_flag_patch_conflict(client, admin_headers):
         json=payload(title="Carve-outs", is_required=False),
     )
     assert second.status_code == 201
-    conflict = await client.patch(
-        f"/rules/{second.json()['id']}", headers=admin_headers, json={"is_required": True}
-    )
+    conflict = await client.patch(f"/rules/{second.json()['id']}", headers=admin_headers, json={"is_required": True})
     assert conflict.status_code == 409
-    ok = await client.patch(
-        f"/rules/{first.json()['id']}", headers=admin_headers, json={"is_required": False}
-    )
+    ok = await client.patch(f"/rules/{first.json()['id']}", headers=admin_headers, json={"is_required": False})
     assert ok.status_code == 200
     assert ok.json()["current_version"]["is_required"] is False
     assert rid

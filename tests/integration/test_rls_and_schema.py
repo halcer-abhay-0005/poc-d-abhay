@@ -122,9 +122,7 @@ async def _seed_graph(db, make_user, upload_contract):
     }
 
 
-async def test_rls_hides_unassigned_rows_and_admin_cannot_decide(
-    db, client, make_user, upload_contract
-):
+async def test_rls_hides_unassigned_rows_and_admin_cannot_decide(db, client, make_user, upload_contract):
     data = await _seed_graph(db, make_user, upload_contract)
     conn = await asyncpg.connect(dsn=API_DSN)
     try:
@@ -139,14 +137,10 @@ async def test_rls_hides_unassigned_rows_and_admin_cannot_decide(
             assert await conn.fetchval("SELECT count(*) FROM findings") == 1
             assert await conn.fetchval("SELECT count(*) FROM reports") == 1
             assert await conn.fetchval("SELECT count(*) FROM clauses") == 1
-            hidden_finding = await conn.fetchval(
-                "SELECT count(*) FROM findings WHERE contract_id = $1", data["cid2"]
-            )
+            hidden_finding = await conn.fetchval("SELECT count(*) FROM findings WHERE contract_id = $1", data["cid2"])
             assert hidden_finding == 0
             # reviewer updates on contracts are blocked by RLS (no matching policy)
-            result = await conn.execute(
-                "UPDATE contracts SET status = 'review_complete' WHERE id = $1", data["cid2"]
-            )
+            result = await conn.execute("UPDATE contracts SET status = 'review_complete' WHERE id = $1", data["cid2"])
             assert result.endswith(" 0")
             # reviewer cannot see rules without identity? they can read rules when authenticated
             assert await conn.fetchval("SELECT count(*) FROM rules") == 1
@@ -205,9 +199,7 @@ async def test_rls_hides_unassigned_rows_and_admin_cannot_decide(
             )
             denied_rv = False
             try:
-                await conn.execute(
-                    "DELETE FROM rule_versions WHERE id = $1", data["rule_version_id"]
-                )
+                await conn.execute("DELETE FROM rule_versions WHERE id = $1", data["rule_version_id"])
             except asyncpg.InsufficientPrivilegeError:
                 denied_rv = True
             assert denied_rv
