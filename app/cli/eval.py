@@ -19,7 +19,7 @@ from app.llm import build_llm_provider
 from app.providers import build_embedding_provider
 from app.schemas.review import FindingDecisionRequest
 from app.services import contract_service, review_service
-from app.services.evaluation import evaluate_runs
+from app.services.evaluation import evaluate_runs, load_smoke20
 from app.services.storage import get_storage
 from app.worker import process_next_run
 
@@ -31,27 +31,16 @@ async def _ensure_users(settings) -> tuple[uuid.UUID, uuid.UUID, str]:
     owner_factory = async_sessionmaker(owner_engine, expire_on_commit=False)
     try:
         async with owner_factory() as session:
-            admin = await session.scalar(
-                select(User).where(
-                    User.email == settings.seed_admin_email.lower(), User.role == UserRole.admin
-                )
-            )
+            admin = await session.scalar(select(User).where(User.email == settings.seed_admin_email.lower(), User.role == UserRole.admin))
+        if admin is None:
+            code = await seed_admin(settings.seed_admin_email, settings.seed_admin_password, "Legal Admin")
+            if code != 0:
+                raise RuntimeError("Could not seed admin account.")
+        async with owner_factory() as session:
+            admin = await session.scalar(select(User).where(User.email == settings.seed_admin_email.lower(), User.role == UserRole.admin))
             if admin is None:
-                await owner_engine.dispose()
-                code = await seed_admin(
-                    settings.seed_admin_email, settings.seed_admin_password, "Legal Admin"
-                )
-                if code != 0:
-                    raise RuntimeError("Could not seed admin account.")
-                owner_engine = create_async_engine(settings.migration_database_url)
-                owner_factory = async_sessionmaker(owner_engine, expire_on_commit=False)
-                async with owner_factory() as session:
-                    admin = await session.scalar(
-                        select(User).where(User.email == settings.seed_admin_email.lower())
-                    )
-            reviewer = await session.scalar(
-                select(User).where(User.email == "evaluation.reviewer@example.test")
-            )
+                raise RuntimeError("Could not load seeded admin account.")
+            reviewer = await session.scalar(select(User).where(User.email == "evaluation.reviewer@example.test"))
             if reviewer is None:
                 reviewer = User(
                     email="evaluation.reviewer@example.test",
@@ -83,11 +72,7 @@ async def _ensure_contracts(
             for entry in answer_key["contracts"]:
                 if only and entry["contract_id"] not in only:
                     continue
-                contract = await session.scalar(
-                    select(Contract).where(
-                        Contract.sha256 == entry["sha256"], Contract.deleted_at.is_(None)
-                    )
-                )
+                contract = await session.scalar(select(Contract).where(Contract.sha256 == entry["sha256"], Contract.deleted_at.is_(None)))
                 if contract is None:
                     file_path = ROOT / entry["path"]
                     vendor = entry["title"].split(" — ")[-1]
@@ -164,9 +149,7 @@ async def run_evaluation(
             async with api_factory() as session:
                 admin = await session.get(User, admin_id)
                 await set_app_user(session, admin_id)
-                run = await review_service.create_review_run(
-                    session, contract_id=contract_id, user=admin, settings=settings
-                )
+                run = await review_service.create_review_run(session, contract_id=contract_id, user=admin, settings=settings)
                 await session.commit()
                 run_id = run.id
             processed = await process_next_run(worker_engine, worker_factory, graph)
@@ -178,11 +161,7 @@ async def run_evaluation(
                 status = run.status
                 pending_ids = []
                 if status == "awaiting_review":
-                    pending_ids = list(
-                        (await session.execute(select(Finding.id).where(Finding.run_id == run_id)))
-                        .scalars()
-                        .all()
-                    )
+                    pending_ids = list((await session.execute(select(Finding.id).where(Finding.run_id == run_id))).scalars().all())
             if pending_ids:
                 async with api_factory() as session:
                     reviewer = await session.get(User, reviewer_id)
@@ -192,9 +171,7 @@ async def run_evaluation(
                             session,
                             finding_id=finding_id,
                             user=reviewer,
-                            payload=FindingDecisionRequest(
-                                action="accept", comment="Accepted for evaluation run."
-                            ),
+                            payload=FindingDecisionRequest(action="accept", comment="Accepted for evaluation run."),
                         )
                         await session.commit()
                         await set_app_user(session, reviewer_id)
@@ -205,8 +182,7 @@ async def run_evaluation(
             async with owner_factory() as session:
                 run = await session.get(ReviewRun, run_id)
                 print(
-                    f"{contract_code}: run {run_id} status={run.status} "
-                    f"error={run.error_code or '-'}",
+                    f"{contract_code}: run {run_id} status={run.status} error={run.error_code or '-'}",
                     flush=True,
                 )
             run_ids.append(run_id)
@@ -279,6 +255,7 @@ def main() -> None:
     run_parser.add_argument("--top-k", type=int, default=None)
     run_parser.add_argument("--output", required=True)
     run_parser.add_argument("--contracts", default="")
+    run_parser.add_argument("--smoke20", action="store_true", help="Run only the contracts required for the 20-check smoke set.")
 
     score_parser = sub.add_parser("score", help="Score existing runs against the answer key.")
     score_parser.add_argument("--runs", required=True, help="Comma-separated run UUIDs.")
@@ -292,6 +269,11 @@ def main() -> None:
         threshold = args.threshold if args.threshold is not None else settings.retrieval_threshold
         top_k = args.top_k if args.top_k is not None else settings.retrieval_top_k
         only = {item.strip() for item in args.contracts.split(",") if item.strip()} or None
+        if args.smoke20:
+            manifest = load_smoke20(Path(args.sample_path))
+            if manifest is None:
+                raise SystemExit("smoke20.json not found in sample path")
+            only = set(manifest["contracts"])
         code = asyncio.run(
             run_evaluation(
                 Path(args.sample_path),
@@ -305,11 +287,7 @@ def main() -> None:
         )
     else:
         run_ids = [uuid.UUID(value.strip()) for value in args.runs.split(",") if value.strip()]
-        code = asyncio.run(
-            score_runs_cli(
-                run_ids, Path(args.sample_path), Path(args.output) if args.output else None
-            )
-        )
+        code = asyncio.run(score_runs_cli(run_ids, Path(args.sample_path), Path(args.output) if args.output else None))
     raise SystemExit(code)
 
 

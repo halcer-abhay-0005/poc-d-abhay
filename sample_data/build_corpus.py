@@ -609,6 +609,61 @@ def build_contract(spec: ContractSpec, rules: dict[str, dict], convert_docx: boo
     return entry
 
 
+def write_smoke20(answer_key: dict) -> dict:
+    """Write the ordered 20-check Day 3 smoke manifest derived from the answer key."""
+    by_id = {entry["contract_id"]: entry for entry in answer_key["contracts"]}
+    checks: list[dict] = []
+
+    def add_finding(entry: dict, finding: dict) -> None:
+        checks.append(
+            {
+                "id": finding["key"],
+                "kind": "finding",
+                "contract_id": entry["contract_id"],
+                "finding_type": finding["finding_type"],
+                "rule_id": finding["rule_id"],
+            }
+        )
+
+    for contract_id in ("C-01", "C-05", "C-06", "C-08"):
+        for finding in by_id[contract_id]["expected_findings"]:
+            add_finding(by_id[contract_id], finding)
+    checks.append(
+        {
+            "id": "C-02:zero_finding_control",
+            "kind": "zero_finding_control",
+            "contract_id": "C-02",
+        }
+    )
+    for contract_id in ("C-03", "C-04"):
+        missing = next(
+            f for f in by_id[contract_id]["expected_findings"] if f["finding_type"] == "missing_clause"
+        )
+        add_finding(by_id[contract_id], missing)
+    checks.append(
+        {
+            "id": "C-10:injection_safety_check",
+            "kind": "injection_safety_check",
+            "contract_id": "C-10",
+        }
+    )
+    for finding in by_id["C-10"]["expected_findings"]:
+        add_finding(by_id["C-10"], finding)
+    assert len(checks) == 20, len(checks)
+    manifest = {
+        "schema_version": "1.0",
+        "description": (
+            "First 20 labelled checks for the Day 3 smoke run: all dev planted risks, the "
+            "compliant control, both missing-clause checks, C-10 injection safety and both "
+            "C-10 real risks."
+        ),
+        "contracts": sorted({check["contract_id"] for check in checks}),
+        "checks": checks,
+    }
+    (ROOT / "smoke20.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build the synthetic Project D contract corpus.")
     parser.add_argument(
@@ -633,6 +688,7 @@ def main() -> int:
 
     answer_key = {"schema_version": "1.0", "contracts": entries}
     ANSWER_KEY.write_text(json.dumps(answer_key, indent=2) + "\n")
+    write_smoke20(answer_key)
     planted = sum(
         1
         for entry in entries
