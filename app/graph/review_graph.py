@@ -33,6 +33,7 @@ from app.llm.schemas import (
     ClauseInput,
     RuleInput,
 )
+from app.llm.validation import draft_reason_indicates_compliance
 from app.providers.base import EmbeddingProvider, EmbeddingProviderError
 from app.retrieval.retrievers import SnapshotRuleRetriever
 from app.services.ingestion import (
@@ -228,38 +229,20 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
         async with session_factory() as session:
             run = await session.get(ReviewRun, uuid.UUID(state["run_id"]))
             clauses = list(
-                (
-                    await session.execute(
-                        select(Clause)
-                        .where(Clause.contract_id == run.contract_id)
-                        .order_by(Clause.clause_index)
-                    )
-                )
+                (await session.execute(select(Clause).where(Clause.contract_id == run.contract_id).order_by(Clause.clause_index)))
                 .scalars()
                 .all()
             )
             existing_ids = set(
-                (
-                    await session.execute(
-                        select(RunClauseClassification.clause_id).where(
-                            RunClauseClassification.run_id == run.id
-                        )
-                    )
-                )
+                (await session.execute(select(RunClauseClassification.clause_id).where(RunClauseClassification.run_id == run.id)))
                 .scalars()
                 .all()
             )
-            pending = [c for c in clauses if c.id not in existing_ids][
-                : settings.classification_batch_size
-            ]
+            pending = [c for c in clauses if c.id not in existing_ids][: settings.classification_batch_size]
             if not pending:
                 return {"has_more_unclassified": False}
 
-            clause_types = list(
-                (await session.execute(select(ClauseType.code).order_by(ClauseType.sort_order)))
-                .scalars()
-                .all()
-            )
+            clause_types = list((await session.execute(select(ClauseType.code).order_by(ClauseType.sort_order))).scalars().all())
             inputs = [
                 ClauseInput(
                     clause_id=str(c.id),
@@ -335,11 +318,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
         async with session_factory() as session:
             run = await session.get(ReviewRun, uuid.UUID(state["run_id"]))
             clause = await session.scalar(
-                select(Clause)
-                .where(Clause.contract_id == run.contract_id)
-                .order_by(Clause.clause_index)
-                .offset(cursor)
-                .limit(1)
+                select(Clause).where(Clause.contract_id == run.contract_id).order_by(Clause.clause_index).offset(cursor).limit(1)
             )
             if clause is None:
                 return {
@@ -372,10 +351,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                 or "other"
             )
             chunk_embedding = await session.scalar(
-                select(ClauseChunk.embedding)
-                .where(ClauseChunk.clause_id == clause.id)
-                .order_by(ClauseChunk.chunk_index)
-                .limit(1)
+                select(ClauseChunk.embedding).where(ClauseChunk.clause_id == clause.id).order_by(ClauseChunk.chunk_index).limit(1)
             )
             if chunk_embedding is None:
                 try:
@@ -465,6 +441,8 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                     continue
                 if draft.risk_level not in DECISION_RISK:
                     continue
+                if draft_reason_indicates_compliance(draft.reason, draft.quote):
+                    continue
                 item = draft.model_dump()
                 item["rule_id"] = str(draft.rule_id)
                 drafts.append(item)
@@ -525,8 +503,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                     {
                         "rule_version_id": draft["rule_version_id"],
                         "risk_level": "unknown",
-                        "reason": draft.get("reason")
-                        or "Quote could not be verified against the clause text.",
+                        "reason": draft.get("reason") or "Quote could not be verified against the clause text.",
                         "quote": None,
                         "quote_char_start": None,
                         "quote_char_end": None,
@@ -570,11 +547,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                         "page_end": item["page_end"],
                         "suggested_wording": item.get("suggested_wording"),
                         "needs_manual_review": bool(item.get("needs_manual_review", False)),
-                        "confidence": (
-                            Decimal(str(round(float(confidence), 3)))
-                            if confidence is not None
-                            else None
-                        ),
+                        "confidence": (Decimal(str(round(float(confidence), 3))) if confidence is not None else None),
                     },
                 )
             for item in manual:
@@ -596,11 +569,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                         "page_end": item["page_end"],
                         "suggested_wording": item.get("suggested_wording"),
                         "needs_manual_review": True,
-                        "confidence": (
-                            Decimal(str(round(float(confidence), 3)))
-                            if confidence is not None
-                            else None
-                        ),
+                        "confidence": (Decimal(str(round(float(confidence), 3))) if confidence is not None else None),
                     },
                 )
             await session.flush()
@@ -631,13 +600,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                 .all()
             )
             classified_types = set(
-                (
-                    await session.execute(
-                        select(RunClauseClassification.clause_type).where(
-                            RunClauseClassification.run_id == run.id
-                        )
-                    )
-                )
+                (await session.execute(select(RunClauseClassification.clause_type).where(RunClauseClassification.run_id == run.id)))
                 .scalars()
                 .all()
             )
@@ -655,10 +618,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                         "clause_id": None,
                         "finding_type": FindingType.missing_clause,
                         "risk_level": version.severity,
-                        "reason": (
-                            f"Required clause type '{version.clause_type.replace('_', ' ')}' "
-                            "was not found in the contract."
-                        ),
+                        "reason": (f"Required clause type '{version.clause_type.replace('_', ' ')}' was not found in the contract."),
                         "quote": None,
                         "quote_char_start": None,
                         "quote_char_end": None,
@@ -670,9 +630,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                     },
                 )
             await session.flush()
-            count = await session.scalar(
-                select(func.count()).select_from(Finding).where(Finding.run_id == run.id)
-            )
+            count = await session.scalar(select(func.count()).select_from(Finding).where(Finding.run_id == run.id))
             await session.commit()
             return {"has_findings": bool(count and count > 0), "phase": "missing"}
 
@@ -697,9 +655,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
             finding_ids = [finding.id for finding, _, _ in findings]
             decisions = {}
             if finding_ids:
-                decision_rows = await session.execute(
-                    select(FindingDecision).where(FindingDecision.finding_id.in_(finding_ids))
-                )
+                decision_rows = await session.execute(select(FindingDecision).where(FindingDecision.finding_id.in_(finding_ids)))
                 decisions = {d.finding_id: d for d in decision_rows.scalars().all()}
             snapshot_versions = list(
                 (
@@ -736,9 +692,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                 decision = decisions.get(finding.id)
                 action = decision.action.value if decision else "pending"
                 decision_counts[action] = decision_counts.get(action, 0) + 1
-                risk_counts[finding.risk_level.value] = (
-                    risk_counts.get(finding.risk_level.value, 0) + 1
-                )
+                risk_counts[finding.risk_level.value] = risk_counts.get(finding.risk_level.value, 0) + 1
                 if finding.needs_manual_review:
                     manual_checks += 1
                 if finding.finding_type == FindingType.missing_clause:
@@ -752,11 +706,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                         "decided_at": decision.decided_at.isoformat(),
                         "updated_at": decision.updated_at.isoformat(),
                         "edited": {
-                            "risk_level": (
-                                decision.edited_risk_level.value
-                                if decision.edited_risk_level
-                                else None
-                            ),
+                            "risk_level": (decision.edited_risk_level.value if decision.edited_risk_level else None),
                             "reason": decision.edited_reason,
                             "suggested_wording": decision.edited_suggested_wording,
                         },
@@ -778,9 +728,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                         "quote": finding.quote,
                         "suggested_wording": finding.suggested_wording,
                         "needs_manual_review": finding.needs_manual_review,
-                        "confidence": (
-                            float(finding.confidence) if finding.confidence is not None else None
-                        ),
+                        "confidence": (float(finding.confidence) if finding.confidence is not None else None),
                         "decision": decision_payload,
                     }
                 )
@@ -878,11 +826,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
                             ReviewRun.id != run.id,
                         )
                     )
-                    contract.status = (
-                        ContractStatus.review_complete
-                        if previous_completed
-                        else ContractStatus.uploaded
-                    )
+                    contract.status = ContractStatus.review_complete if previous_completed else ContractStatus.uploaded
                     contract.updated_at = now
                 await session.commit()
             return {"phase": "stop"}
@@ -942,9 +886,7 @@ def build_review_graph(deps: GraphDependencies, checkpointer: Any):
     graph.add_node("fail_run", fail_run)
 
     graph.add_edge(START, "load_run")
-    graph.add_conditional_edges(
-        "load_run", route_after_load, {"ensure_ingested": "ensure_ingested", END: END}
-    )
+    graph.add_conditional_edges("load_run", route_after_load, {"ensure_ingested": "ensure_ingested", END: END})
     graph.add_conditional_edges(
         "ensure_ingested",
         route_after_ingest,
