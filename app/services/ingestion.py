@@ -123,7 +123,12 @@ def page_for_offset(ranges: list[PageRange], offset: int) -> int:
     return current.page
 
 
-def split_clauses(canonical_text: str, ranges: list[PageRange]) -> list[ClauseDraft]:
+def split_clauses(
+    canonical_text: str,
+    ranges: list[PageRange],
+    chunk_size: int = 400,
+    chunk_overlap: int = 60,
+) -> list[ClauseDraft]:
     matches = list(HEADING_RE.finditer(canonical_text))
     spans: list[tuple[int, int, str | None]] = []
     if matches:
@@ -136,8 +141,8 @@ def split_clauses(canonical_text: str, ranges: list[PageRange]) -> list[ClauseDr
     else:
         splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
             encoding_name="cl100k_base",
-            chunk_size=400,
-            chunk_overlap=60,
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
             separators=["\n\n", "\n", ". ", " ", ""],
         )
         cursor = 0
@@ -172,11 +177,16 @@ def split_clauses(canonical_text: str, ranges: list[PageRange]) -> list[ClauseDr
     return drafts
 
 
-def chunk_clauses(drafts: list[ClauseDraft], ranges: list[PageRange]) -> list[ChunkDraft]:
+def chunk_clauses(
+    drafts: list[ClauseDraft],
+    ranges: list[PageRange],
+    chunk_size: int = 400,
+    chunk_overlap: int = 60,
+) -> list[ChunkDraft]:
     splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
         encoding_name="cl100k_base",
-        chunk_size=400,
-        chunk_overlap=60,
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
         separators=["\n\n", "\n", ". ", " ", ""],
     )
     encoder = _encoder()
@@ -239,9 +249,7 @@ def convert_docx_to_canonical_pdf(original: Path, target: Path) -> Path:
             raise IngestionError("docx_conversion_failed", "DOCX to PDF conversion failed.")
         produced = Path(outdir) / (original.stem + ".pdf")
         if not produced.exists():
-            raise IngestionError(
-                "docx_conversion_failed", "DOCX to PDF conversion produced no file."
-            )
+            raise IngestionError("docx_conversion_failed", "DOCX to PDF conversion produced no file.")
         shutil.move(str(produced), str(target))
     return target
 
@@ -289,9 +297,7 @@ async def ingest_contract(
         )
         if existing and existing > 0:
             page_count = contract.page_count or 0
-            return IngestionResult(
-                clauses=0, chunks=int(existing), page_count=page_count, cached=True
-            )
+            return IngestionResult(clauses=0, chunks=int(existing), page_count=page_count, cached=True)
 
     if force:
         await session.execute(delete(ClauseChunk).where(ClauseChunk.contract_id == contract.id))
@@ -309,11 +315,7 @@ async def ingest_contract(
             await asyncio.to_thread(convert_docx_to_canonical_pdf, original_path, canonical_path)
         contract.canonical_key = canonical_key
     else:
-        canonical_path = (
-            storage.path_for(contract.canonical_key)
-            if contract.canonical_key
-            else storage.path_for(contract.storage_key)
-        )
+        canonical_path = storage.path_for(contract.canonical_key) if contract.canonical_key else storage.path_for(contract.storage_key)
         if not canonical_path.exists():
             raise IngestionError("file_missing", "Contract file is missing.")
 
@@ -328,11 +330,21 @@ async def ingest_contract(
     if not canonical_text.strip():
         raise IngestionError("no_extractable_text", "Document contains no extractable text.")
 
-    drafts = split_clauses(canonical_text, ranges)
+    drafts = split_clauses(
+        canonical_text,
+        ranges,
+        chunk_size=settings.chunk_size_tokens,
+        chunk_overlap=settings.chunk_overlap_tokens,
+    )
     if not drafts:
         raise IngestionError("no_clauses", "Could not split the contract into clauses.")
 
-    chunk_drafts = chunk_clauses(drafts, ranges)
+    chunk_drafts = chunk_clauses(
+        drafts,
+        ranges,
+        chunk_size=settings.chunk_size_tokens,
+        chunk_overlap=settings.chunk_overlap_tokens,
+    )
     vectors: list[list[float]] = []
     batch_size = 32
     try:
@@ -378,6 +390,4 @@ async def ingest_contract(
         )
     contract.page_count = len(pages)
     await session.flush()
-    return IngestionResult(
-        clauses=len(drafts), chunks=len(chunk_drafts), page_count=len(pages), cached=False
-    )
+    return IngestionResult(clauses=len(drafts), chunks=len(chunk_drafts), page_count=len(pages), cached=False)

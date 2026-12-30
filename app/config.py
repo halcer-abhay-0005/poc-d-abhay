@@ -2,17 +2,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore")
 
     postgres_db: str = "project_d"
     postgres_user: str = "project_d_admin"
     postgres_password: str = "change-me-local-db-admin-password"
 
-    app_database_url: str = (
-        "postgresql+asyncpg://app_api:change-me-local-app-api-password@localhost:5432/project_d"
-    )
+    app_database_url: str = "postgresql+asyncpg://app_api:change-me-local-app-api-password@localhost:5432/project_d"
     worker_database_url: str = "postgresql+asyncpg://app_worker:change-me-local-app-worker-password@localhost:5432/project_d"
     migration_database_url: str = "postgresql+asyncpg://project_d_admin:change-me-local-db-admin-password@localhost:5432/project_d"
 
@@ -34,6 +30,8 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 5
     classification_batch_size: int = 10
     assessment_max_attempts: int = 2
+    chunk_size_tokens: int = 400
+    chunk_overlap_tokens: int = 60
 
     upload_dir: str = "./uploads"
     max_upload_mb: int = 20
