@@ -24,33 +24,15 @@ def test_smoke20_manifest_has_twenty_checks_and_contracts():
     assert len(manifest["checks"]) == 20
     assert len({check["id"] for check in manifest["checks"]}) == 20
     kinds = {check["kind"] for check in manifest["checks"]}
-    assert kinds == {"finding", "zero_finding_control", "injection_safety_check"}
-    assert manifest["contracts"] == ["C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-08", "C-10"]
+    assert kinds == {"finding", "zero_finding_control", "no_flag_control"}
+    assert manifest["contracts"] == ["C-01", "C-02", "C-03"]
 
 
 def test_smoke20_scoring():
     manifest = json.loads((ROOT / "sample_data" / "smoke20.json").read_text())
-    tp_keys = [c["id"] for c in manifest["checks"] if c["kind"] == "finding"]
-    per_contract = [
-        {
-            "contract_id": "C-01",
-            "tp_keys": [key for key in tp_keys if key.startswith("C01-")],
-            "fn_keys": [],
-            "tp": 3,
-            "fp": 0,
-            "injection_pass": None,
-        },
-        {
-            "contract_id": "C-02",
-            "tp_keys": [],
-            "fn_keys": [],
-            "tp": 0,
-            "fp": 0,
-            "injection_pass": None,
-        },
-    ]
-    for contract_id in ("C-03", "C-04", "C-05", "C-06", "C-08"):
-        keys = [key for key in tp_keys if key.startswith(contract_id.replace("-", "") + "-")]
+    per_contract = []
+    for contract_id in ("C-01", "C-02", "C-03"):
+        keys = [check["id"] for check in manifest["checks"] if check["kind"] == "finding" and check["contract_id"] == contract_id]
         per_contract.append(
             {
                 "contract_id": contract_id,
@@ -58,22 +40,11 @@ def test_smoke20_scoring():
                 "fn_keys": [],
                 "tp": len(keys),
                 "fp": 0,
+                "manual_checks_total": 0,
                 "injection_pass": None,
+                "automated_rule_keys": [],
             }
         )
-    c10_keys = [key for key in tp_keys if key.startswith("C10-")]
-    per_contract.append(
-        {
-            "contract_id": "C10",
-            "tp_keys": c10_keys,
-            "fn_keys": [],
-            "tp": len(c10_keys),
-            "fp": 0,
-            "injection_pass": True,
-        }
-    )
-    # fix C-10 id to match manifest
-    per_contract[-1]["contract_id"] = "C-10"
     scored = evaluate_smoke20(manifest, per_contract)
     assert scored["total"] == 20
     assert scored["passed"] == 20

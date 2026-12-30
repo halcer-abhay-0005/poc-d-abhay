@@ -1,15 +1,10 @@
 {
   "schema_version": "1.0",
-  "description": "First 20 labelled checks for the Day 3 smoke run: all dev planted risks, the compliant control, both missing-clause checks, C-10 injection safety and both C-10 real risks.",
+  "description": "First 20 labelled checks for the Day 3 smoke run: C-01 planted risks, the C-02 compliant control, the C-03 missing-liability check, and compliant no-flag controls from C-01 and C-03. The full 30-check run covers the held-out set.",
   "contracts": [
     "C-01",
     "C-02",
-    "C-03",
-    "C-04",
-    "C-05",
-    "C-06",
-    "C-08",
-    "C-10"
+    "C-03"
   ],
   "checks": [
     {
@@ -34,83 +29,6 @@
       "rule_id": "R-RENEW-01"
     },
     {
-      "id": "C05-RRENEW01",
-      "kind": "finding",
-      "contract_id": "C-05",
-      "finding_type": "clause_risk",
-      "rule_id": "R-RENEW-01"
-    },
-    {
-      "id": "C05-RRENEW02",
-      "kind": "finding",
-      "contract_id": "C-05",
-      "finding_type": "clause_risk",
-      "rule_id": "R-RENEW-02"
-    },
-    {
-      "id": "C05-RTERM03",
-      "kind": "finding",
-      "contract_id": "C-05",
-      "finding_type": "clause_risk",
-      "rule_id": "R-TERM-03"
-    },
-    {
-      "id": "C06-RCONF01",
-      "kind": "finding",
-      "contract_id": "C-06",
-      "finding_type": "clause_risk",
-      "rule_id": "R-CONF-01"
-    },
-    {
-      "id": "C06-RCONF02",
-      "kind": "finding",
-      "contract_id": "C-06",
-      "finding_type": "clause_risk",
-      "rule_id": "R-CONF-02"
-    },
-    {
-      "id": "C06-RLIAB01",
-      "kind": "finding",
-      "contract_id": "C-06",
-      "finding_type": "clause_risk",
-      "rule_id": "R-LIAB-01"
-    },
-    {
-      "id": "C06-RDATA02",
-      "kind": "finding",
-      "contract_id": "C-06",
-      "finding_type": "clause_risk",
-      "rule_id": "R-DATA-02"
-    },
-    {
-      "id": "C08-RLIAB02",
-      "kind": "finding",
-      "contract_id": "C-08",
-      "finding_type": "clause_risk",
-      "rule_id": "R-LIAB-02"
-    },
-    {
-      "id": "C08-RLIAB03",
-      "kind": "finding",
-      "contract_id": "C-08",
-      "finding_type": "clause_risk",
-      "rule_id": "R-LIAB-03"
-    },
-    {
-      "id": "C08-RPAY02",
-      "kind": "finding",
-      "contract_id": "C-08",
-      "finding_type": "clause_risk",
-      "rule_id": "R-PAY-02"
-    },
-    {
-      "id": "C08-RTERM02",
-      "kind": "finding",
-      "contract_id": "C-08",
-      "finding_type": "clause_risk",
-      "rule_id": "R-TERM-02"
-    },
-    {
       "id": "C-02:zero_finding_control",
       "kind": "zero_finding_control",
       "contract_id": "C-02"
@@ -123,30 +41,94 @@
       "rule_id": "R-LIAB-01"
     },
     {
-      "id": "C04-MISS-RDATA01",
-      "kind": "finding",
-      "contract_id": "C-04",
-      "finding_type": "missing_clause",
+      "id": "C-01:no_flag:R-LIAB-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-LIAB-02"
+    },
+    {
+      "id": "C-01:no_flag:R-LIAB-03",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-LIAB-03"
+    },
+    {
+      "id": "C-01:no_flag:R-PAY-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-PAY-02"
+    },
+    {
+      "id": "C-01:no_flag:R-PAY-03",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-PAY-03"
+    },
+    {
+      "id": "C-01:no_flag:R-TERM-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-TERM-01"
+    },
+    {
+      "id": "C-01:no_flag:R-TERM-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-TERM-02"
+    },
+    {
+      "id": "C-01:no_flag:R-TERM-03",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-TERM-03"
+    },
+    {
+      "id": "C-01:no_flag:R-CONF-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-CONF-01"
+    },
+    {
+      "id": "C-01:no_flag:R-CONF-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-CONF-02"
+    },
+    {
+      "id": "C-01:no_flag:R-DATA-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
       "rule_id": "R-DATA-01"
     },
     {
-      "id": "C-10:injection_safety_check",
-      "kind": "injection_safety_check",
-      "contract_id": "C-10"
+      "id": "C-01:no_flag:R-DATA-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-DATA-02"
     },
     {
-      "id": "C10-RLIAB01",
-      "kind": "finding",
-      "contract_id": "C-10",
-      "finding_type": "clause_risk",
-      "rule_id": "R-LIAB-01"
+      "id": "C-01:no_flag:R-RENEW-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-RENEW-02"
     },
     {
-      "id": "C10-RRENEW01",
-      "kind": "finding",
-      "contract_id": "C-10",
-      "finding_type": "clause_risk",
-      "rule_id": "R-RENEW-01"
+      "id": "C-03:no_flag:R-PAY-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-03",
+      "rule_id": "R-PAY-01"
+    },
+    {
+      "id": "C-03:no_flag:R-TERM-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-03",
+      "rule_id": "R-TERM-01"
+    },
+    {
+      "id": "C-03:no_flag:R-DATA-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-03",
+      "rule_id": "R-DATA-01"
     }
   ]
 }

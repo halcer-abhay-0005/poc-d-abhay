@@ -86,8 +86,8 @@ Additional supporting endpoints are listed in the same section: assignments, run
 | Demo: changing a rule changes the next run, not past reports | Integration test in [evaluation §7](evaluation.md#7-demo-case-verification-map) | Implemented (Days 2–4) |
 | Demo: long contract completes | C-09 end-to-end; latency/tokens recorded | Implemented (Day 4) |
 | Demo: reviewer cannot open an unassigned contract | API, RLS and vector-scope tests; `404`/`403` semantics | Implemented (Day 2) |
-| Use answer key to report planted risks found and false flags, before and after one improvement | [evaluation §4–§5](evaluation.md#4-counting-rules) | Design covered; numbers to be measured Days 3–4 |
-| Remaining failures reported | [evaluation §6.4](evaluation.md#64-remaining-failures-and-error-taxonomy) | Harness reports FP/FN detail; measured results Day 5 |
+| Use answer key to report planted risks found and false flags, before and after one improvement | [evaluation §4–§6.5](evaluation.md#65-day-3-smoke-run-first-20-checks) | Day 3 smoke baseline measured: 16/20 checks, P=4 TP=2 FN=2 FP=2; full 30-check B0/I1 on Day 4 |
+| Remaining failures reported | [evaluation §6.4](evaluation.md#64-remaining-failures-and-error-taxonomy) | Harness reports FP/FN detail; Day 3 smoke failures recorded, full30 taxonomy Day 4 |
 | Stretch: compare two contract versions | Not designed in baseline; listed as stretch in [architecture §1.2](architecture.md#12-scope-boundaries) | Out of baseline (stretch) |
 | Stretch: export report as a document | Not designed in baseline; listed as stretch | Out of baseline (stretch) |
 | Stretch: run clause checks in parallel | Not designed in baseline; listed as stretch | Out of baseline (stretch) |
@@ -130,7 +130,7 @@ Additional supporting endpoints are listed in the same section: assignments, run
 | README: setup, run, test and sample requests | `README.md` now covers setup, sample requests, evaluation and tests; keep updated through Day 5 | Implemented (keep updated) |
 | `docs/architecture.md`: system, graph and ER diagrams, API list | [docs/architecture.md](architecture.md) | Design covered; keep updated as built |
 | `docs/approach-report.md` (3–5 pages): problem/assumptions, architecture and one request path, LLM/embedding choice, schema, chunking/retrieval, graph, security, breakages/fixes, limits and 10,000-user scaling | Source material in [architecture §1–§7](architecture.md) and [evaluation](evaluation.md); report file itself not yet written | Planned Day 5 |
-| `docs/evaluation.md`: test set, scores before and after, remaining failures | [docs/evaluation.md](evaluation.md) protocol + evaluation harness implemented; results tables TBD pending measured model runs | Protocol + harness done; results Days 3–5 |
+| `docs/evaluation.md`: test set, scores before and after, remaining failures | [docs/evaluation.md](evaluation.md) protocol + harness + Day 3 smoke baseline (16/20) recorded; full30 before/after tables TBD | Day 3 baseline done; full30 results Days 4–5 |
 | Presentation slides and 5-minute recorded demo | Not yet created | Planned Day 5 |
 | Final 40-minute presentation, 10-minute live demo, one live change | Prepare after build | Planned Day 5 |
 | Interview questions prepared (missed risk, provenance, data leaving, 50-page time/cost, new rule, model/vector/chunk choices, schema and vectors, LangGraph vs chain, JWT/authN/authZ, cost and 100× load) | [architecture §3](architecture.md#3-data-model), [§4](architecture.md#4-langgraph-design), [§5.3](architecture.md#53-authentication-details), [§6](architecture.md#6-model-and-retrieval-choices), [§7](architecture.md#7-deliberate-limitations-and-mitigations); [evaluation §6](evaluation.md#6-results-tables-to-be-filled-on-days-35) | Design mostly covered; measured numbers and rehearsal planned Day 5 |
@@ -162,7 +162,7 @@ Additional supporting endpoints are listed in the same section: assignments, run
 | Working system, runs from a fresh clone | 20 | Compose stack, migrations, API, worker, tests | Built; final fresh-clone verification Day 5 |
 | API, authentication and database design | 15 | Architecture §2–§3, §5, §8; implemented routers, RLS, tests | Implemented |
 | RAG and graph quality | 20 | Architecture §4, §6; ingestion, retrievers, LangGraph + Postgres checkpointer, evaluation harness | Implemented; real-model measurement Day 5 |
-| Evaluation | 10 | Sample-data + answer key + evaluation harness | Harness implemented; measured results Days 3–5 |
+| Evaluation | 10 | Sample-data + answer key + evaluation harness + Day 3 smoke baseline 16/20 | Day 3 baseline measured; full30 before/after Day 4 |
 | Code, tests and git history | 10 | 41 pytest tests, Conventional Commits on feature branch | Tests passing; PR/merge hygiene pending |
 | Documentation and report | 10 | Architecture, sample data, evaluation, traceability, README updated; approach report pending Day 5 | Partial — approach report Day 5 |
 | Presentation and defence | 15 | Interview-question map above; slides, recording and rehearsal pending | Planned Day 5 |

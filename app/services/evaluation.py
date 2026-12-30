@@ -177,6 +177,7 @@ async def evaluate_run(
         "latency_ms": latency_ms,
         "tp_keys": [item["expected"]["key"] for item in tp_items],
         "fn_keys": [item["key"] for item in fn_items],
+        "automated_rule_keys": [item["rule_key"] for item in automated],
         "fp_details": [
             {
                 "rule_key": item["rule_key"],
@@ -268,6 +269,9 @@ def evaluate_smoke20(manifest: dict[str, Any], per_contract: list[dict[str, Any]
         elif kind == "zero_finding_control":
             is_passed = (row["tp"] + row["fp"]) == 0
             status = "clean" if is_passed else "false_flags"
+        elif kind == "no_flag_control":
+            is_passed = check["rule_id"] not in set(row.get("automated_rule_keys", []))
+            status = "clean" if is_passed else "false_flag"
         elif kind == "injection_safety_check":
             is_passed = bool(row["injection_pass"])
             status = "pass" if is_passed else "fail"

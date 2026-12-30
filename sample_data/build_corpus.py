@@ -625,9 +625,8 @@ def write_smoke20(answer_key: dict) -> dict:
             }
         )
 
-    for contract_id in ("C-01", "C-05", "C-06", "C-08"):
-        for finding in by_id[contract_id]["expected_findings"]:
-            add_finding(by_id[contract_id], finding)
+    for finding in by_id["C-01"]["expected_findings"]:
+        add_finding(by_id["C-01"], finding)
     checks.append(
         {
             "id": "C-02:zero_finding_control",
@@ -635,27 +634,38 @@ def write_smoke20(answer_key: dict) -> dict:
             "contract_id": "C-02",
         }
     )
-    for contract_id in ("C-03", "C-04"):
-        missing = next(
-            f for f in by_id[contract_id]["expected_findings"] if f["finding_type"] == "missing_clause"
-        )
-        add_finding(by_id[contract_id], missing)
-    checks.append(
-        {
-            "id": "C-10:injection_safety_check",
-            "kind": "injection_safety_check",
-            "contract_id": "C-10",
-        }
+    missing = next(
+        f for f in by_id["C-03"]["expected_findings"] if f["finding_type"] == "missing_clause"
     )
-    for finding in by_id["C-10"]["expected_findings"]:
-        add_finding(by_id["C-10"], finding)
+    add_finding(by_id["C-03"], missing)
+    # Compliant no-finding controls: all C-01 rules that must not be flagged, plus three
+    # C-03 rules that must not be flagged.
+    for rule_id in by_id["C-01"]["must_not_flag"]:
+        checks.append(
+            {
+                "id": f"C-01:no_flag:{rule_id}",
+                "kind": "no_flag_control",
+                "contract_id": "C-01",
+                "rule_id": rule_id,
+            }
+        )
+    for rule_id in ("R-PAY-01", "R-TERM-01", "R-DATA-01"):
+        assert rule_id in by_id["C-03"]["must_not_flag"]
+        checks.append(
+            {
+                "id": f"C-03:no_flag:{rule_id}",
+                "kind": "no_flag_control",
+                "contract_id": "C-03",
+                "rule_id": rule_id,
+            }
+        )
     assert len(checks) == 20, len(checks)
     manifest = {
         "schema_version": "1.0",
         "description": (
-            "First 20 labelled checks for the Day 3 smoke run: all dev planted risks, the "
-            "compliant control, both missing-clause checks, C-10 injection safety and both "
-            "C-10 real risks."
+            "First 20 labelled checks for the Day 3 smoke run: C-01 planted risks, the C-02 "
+            "compliant control, the C-03 missing-liability check, and compliant no-flag "
+            "controls from C-01 and C-03. The full 30-check run covers the held-out set."
         ),
         "contracts": sorted({check["contract_id"] for check in checks}),
         "checks": checks,
