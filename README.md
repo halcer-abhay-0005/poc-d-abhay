@@ -2,7 +2,7 @@
 
 An assistant that checks vendor contracts against a company playbook, flags risky and missing clauses with page-level evidence, and leaves every decision to an assigned human reviewer.
 
-> **Status:** Days 1–4 core implemented: database + migrations + RLS, auth/roles, contracts, versioned rules, clause-aware ingestion, retrieval, LangGraph review pipeline with persistent human pause, findings/decisions/report flow, and answer-key evaluation harness. Measured model results and final documentation follow on Day 5.
+> **Status:** Days 1–3 complete. Day 2 foundation is merged to `main`; Day 3 ingestion, retrieval and the 20-check real-model smoke baseline are implemented and measurable (16/20 checks; `docs/evaluation.md` §6.5). The full 30-check B0/I1 comparison, final documentation and presentation follow on Days 4–5.
 
 ## What it does
 
@@ -120,6 +120,8 @@ The corpus generator and answer key live in `sample_data/` (10 synthetic contrac
 ```bash
 python sample_data/build_corpus.py      # needs PyMuPDF + reportlab + python-docx
 ```
+
+Day 3 baseline result: **16/20 smoke checks** on C-01/C-02/C-03 (B0 vector-only); full metrics and failure notes are in `docs/evaluation.md` §6.5.
 
 Run the Day 3 20-check smoke baseline (B0 = `vector_only`, top-5, threshold 0.35; contracts and checks in `sample_data/smoke20.json`):
 
