@@ -21,9 +21,7 @@ class RateLimitState:
     retry_after: int = 0
 
 
-async def check_login_rate_limit(
-    session: AsyncSession, email: str, ip: str, settings: Settings
-) -> RateLimitState:
+async def check_login_rate_limit(session: AsyncSession, email: str, ip: str, settings: Settings) -> RateLimitState:
     window = timedelta(minutes=settings.login_rate_window_minutes)
     now = datetime.now(UTC)
     cutoff = now - window

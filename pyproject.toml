@@ -22,6 +22,11 @@ dependencies = [
     "langchain-core>=0.3",
     "langchain-ollama>=0.2",
     "langchain-text-splitters>=0.3",
+    "langchain-community>=0.3",
+    "langgraph>=0.2",
+    "langgraph-checkpoint-postgres>=2.0",
+    "psycopg[binary,pool]>=3.2",
+    "docx2txt>=0.8",
     "pymupdf>=1.24",
     "python-docx>=1.1",
     "reportlab>=4.2",
@@ -48,7 +53,7 @@ markers = [
 ]
 
 [tool.ruff]
-line-length = 100
+line-length = 140
 target-version = "py312"
 
 [tool.ruff.lint]

@@ -16,9 +16,7 @@ async def register(
     payload: RegisterRequest,
     session: AsyncSession = Depends(db_session),
 ) -> MeResponse:
-    user = await auth_service.register_reviewer(
-        session, payload.email, payload.password, payload.full_name
-    )
+    user = await auth_service.register_reviewer(session, payload.email, payload.password, payload.full_name)
     return MeResponse(**auth_service.user_me(user))
 
 
@@ -30,9 +28,7 @@ async def login(
     settings: Settings = Depends(settings_dep),
 ) -> TokenResponse:
     ip = safe_ip(request.client.host if request.client else None)
-    user = await auth_service.authenticate_user(
-        session, payload.email, payload.password, ip, settings
-    )
+    user = await auth_service.authenticate_user(session, payload.email, payload.password, ip, settings)
     token, expires_in = auth_service.issue_token(user, settings)
     return TokenResponse(access_token=token, token_type="bearer", expires_in=expires_in)
 

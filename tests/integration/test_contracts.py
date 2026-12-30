@@ -45,13 +45,9 @@ async def test_admin_upload_and_metadata_flow(client, admin_headers, make_pdf):
     assert patched.json()["title"] == "Renamed Contract"
     assert patched.json()["expiry_date"] == "2027-06-30"
 
-    rejected_status = await client.patch(
-        f"/contracts/{cid}", headers=admin_headers, json={"status": "review_complete"}
-    )
+    rejected_status = await client.patch(f"/contracts/{cid}", headers=admin_headers, json={"status": "review_complete"})
     assert rejected_status.status_code == 422
-    unknown_field = await client.patch(
-        f"/contracts/{cid}", headers=admin_headers, json={"vendor": "x"}
-    )
+    unknown_field = await client.patch(f"/contracts/{cid}", headers=admin_headers, json={"vendor": "x"})
     assert unknown_field.status_code == 422
     bad_dates = await client.patch(
         f"/contracts/{cid}",
@@ -84,14 +80,10 @@ async def test_upload_validation_errors(client, admin_headers, make_pdf):
             dates={"effective_date": "2026-12-31", "expiry_date": "2026-01-01"},
         )
     ).status_code == 422
-    assert (
-        await upload("a.pdf", make_pdf(), dates={"effective_date": "not-a-date"})
-    ).status_code == 422
+    assert (await upload("a.pdf", make_pdf(), dates={"effective_date": "not-a-date"})).status_code == 422
 
 
-async def test_reviewer_scope_and_assignment(
-    client, admin_headers, reviewer_headers, make_user, make_pdf
-):
+async def test_reviewer_scope_and_assignment(client, admin_headers, reviewer_headers, make_user, make_pdf):
     second = await make_user("reviewer2@example.test", full_name="Reviewer Two")
     created = await client.post(
         "/contracts",
@@ -110,9 +102,7 @@ async def test_reviewer_scope_and_assignment(
         files={"file": ("c.pdf", make_pdf(), "application/pdf")},
     )
     assert forbidden_upload.status_code == 403
-    assert (
-        await client.patch(f"/contracts/{cid}", headers=reviewer_headers, json={"title": "x"})
-    ).status_code == 403
+    assert (await client.patch(f"/contracts/{cid}", headers=reviewer_headers, json={"title": "x"})).status_code == 403
 
     # unassigned: list empty, direct read 404, file 404
     listing = await client.get("/contracts", headers=reviewer_headers)
@@ -124,27 +114,15 @@ async def test_reviewer_scope_and_assignment(
     # assignment validations
     me_admin = await client.get("/auth/me", headers=admin_headers)
     admin_id = me_admin.json()["id"]
-    assert (
-        await client.put(f"/contracts/{cid}/assignments/{admin_id}", headers=admin_headers)
-    ).status_code == 422
-    assert (
-        await client.put(f"/contracts/{cid}/assignments/{uuid.uuid4()}", headers=admin_headers)
-    ).status_code == 404
-    assert (
-        await client.put(f"/contracts/{uuid.uuid4()}/assignments/{second}", headers=admin_headers)
-    ).status_code == 404
+    assert (await client.put(f"/contracts/{cid}/assignments/{admin_id}", headers=admin_headers)).status_code == 422
+    assert (await client.put(f"/contracts/{cid}/assignments/{uuid.uuid4()}", headers=admin_headers)).status_code == 404
+    assert (await client.put(f"/contracts/{uuid.uuid4()}/assignments/{second}", headers=admin_headers)).status_code == 404
 
     me_reviewer = await client.get("/auth/me", headers=reviewer_headers)
     reviewer_id = me_reviewer.json()["id"]
-    assert (
-        await client.put(f"/contracts/{cid}/assignments/{reviewer_id}", headers=reviewer_headers)
-    ).status_code == 403
-    assert (
-        await client.put(f"/contracts/{cid}/assignments/{reviewer_id}", headers=admin_headers)
-    ).status_code == 204
-    assert (
-        await client.put(f"/contracts/{cid}/assignments/{reviewer_id}", headers=admin_headers)
-    ).status_code == 204
+    assert (await client.put(f"/contracts/{cid}/assignments/{reviewer_id}", headers=reviewer_headers)).status_code == 403
+    assert (await client.put(f"/contracts/{cid}/assignments/{reviewer_id}", headers=admin_headers)).status_code == 204
+    assert (await client.put(f"/contracts/{cid}/assignments/{reviewer_id}", headers=admin_headers)).status_code == 204
 
     assignments = await client.get(f"/contracts/{cid}/assignments", headers=admin_headers)
     assert assignments.status_code == 200
@@ -168,12 +146,8 @@ async def test_reviewer_scope_and_assignment(
     assert (await client.get(f"/contracts/{cid}", headers=second_headers)).status_code == 404
 
     # unassignment is idempotent and removes visibility
-    assert (
-        await client.delete(f"/contracts/{cid}/assignments/{reviewer_id}", headers=admin_headers)
-    ).status_code == 204
-    assert (
-        await client.delete(f"/contracts/{cid}/assignments/{reviewer_id}", headers=admin_headers)
-    ).status_code == 204
+    assert (await client.delete(f"/contracts/{cid}/assignments/{reviewer_id}", headers=admin_headers)).status_code == 204
+    assert (await client.delete(f"/contracts/{cid}/assignments/{reviewer_id}", headers=admin_headers)).status_code == 204
     assert (await client.get(f"/contracts/{cid}", headers=reviewer_headers)).status_code == 404
 
 

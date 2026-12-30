@@ -63,9 +63,7 @@ async def list_rules(
 ) -> Page[RuleResponse]:
     if include_inactive and user.role != UserRole.admin:
         raise AppError("forbidden", "Only admins may list inactive rules.", 403)
-    rows, total = await rule_service.list_rules(
-        session, include_inactive=include_inactive, limit=limit, offset=offset
-    )
+    rows, total = await rule_service.list_rules(session, include_inactive=include_inactive, limit=limit, offset=offset)
     return Page[RuleResponse](
         items=[_rule_response(rule, version) for rule, version in rows],
         total=total,

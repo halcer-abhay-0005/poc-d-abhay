@@ -41,9 +41,7 @@ async def dispose_engine() -> None:
 
 async def set_app_user(session: AsyncSession, user_id: uuid.UUID) -> None:
     """Set the transaction-local RLS identity. Must be called inside a transaction."""
-    await session.execute(
-        text("SELECT set_config('app.user_id', :uid, true)"), {"uid": str(user_id)}
-    )
+    await session.execute(text("SELECT set_config('app.user_id', :uid, true)"), {"uid": str(user_id)})
 
 
 @asynccontextmanager

@@ -93,9 +93,7 @@ async def patch_contract(
     admin: User = Depends(require_admin),
     session: AsyncSession = Depends(db_session),
 ) -> ContractResponse:
-    contract = await contract_service.update_contract(
-        session, contract_id, payload.model_dump(exclude_unset=True)
-    )
+    contract = await contract_service.update_contract(session, contract_id, payload.model_dump(exclude_unset=True))
     return ContractResponse.model_validate(contract, from_attributes=True)
 
 
@@ -126,9 +124,7 @@ async def download_contract_file(
     if not path.exists():
         raise AppError("not_found", "Contract file not found.", 404)
     media_type = "application/pdf" if contract.canonical_key else contract.mime_type
-    filename = (
-        f"contract-{contract.id}.pdf" if contract.canonical_key else contract.original_filename
-    )
+    filename = f"contract-{contract.id}.pdf" if contract.canonical_key else contract.original_filename
     return FileResponse(path, media_type=media_type, filename=filename)
 
 

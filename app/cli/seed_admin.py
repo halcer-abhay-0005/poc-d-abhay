@@ -24,9 +24,7 @@ async def seed_admin(email: str, password: str, full_name: str) -> int:
     factory = async_sessionmaker(engine, expire_on_commit=False)
     try:
         async with factory() as session:
-            existing = await session.scalar(
-                select(User).where(func.lower(User.email) == normalized)
-            )
+            existing = await session.scalar(select(User).where(func.lower(User.email) == normalized))
             if existing is not None:
                 if existing.role == UserRole.admin:
                     print(f"Admin already exists: {existing.email}")

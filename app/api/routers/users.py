@@ -23,10 +23,7 @@ async def list_users(
         raise AppError("validation_error", "Only role=reviewer is supported.", 422)
     rows, total = await contract_service.list_active_reviewers(session, limit, offset)
     return Page[UserSummary](
-        items=[
-            UserSummary(id=u.id, email=u.email, full_name=u.full_name, role=u.role.value)
-            for u in rows
-        ],
+        items=[UserSummary(id=u.id, email=u.email, full_name=u.full_name, role=u.role.value) for u in rows],
         total=total,
         limit=limit,
         offset=offset,

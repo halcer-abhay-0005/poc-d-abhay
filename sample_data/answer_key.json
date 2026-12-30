@@ -1,0 +1,525 @@
+{
+  "schema_version": "1.0",
+  "contracts": [
+    {
+      "contract_id": "C-01",
+      "title": "Nimbus Analytics \u2014 SaaS Agreement",
+      "path": "sample_data/contracts/C-01_nimbus_analytics_saas.pdf",
+      "canonical_path": null,
+      "format": "pdf",
+      "split": "dev",
+      "sha256": "fb30a41409ae5dd5a71565c1d1875cd5ef5203d85eb1794fb42add18d81772fd",
+      "pages": 9,
+      "injection_present": false,
+      "expected_findings": [
+        {
+          "key": "C01-RLIAB01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-LIAB-01",
+          "risk_level": "high",
+          "section": "8.1",
+          "page": 1,
+          "quote_contains": "capped at one month of fees"
+        },
+        {
+          "key": "C01-RPAY01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-PAY-01",
+          "risk_level": "medium",
+          "section": "5.1",
+          "page": 1,
+          "quote_contains": "within fifteen (15) days"
+        },
+        {
+          "key": "C01-RRENEW01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-RENEW-01",
+          "risk_level": "medium",
+          "section": "3.1",
+          "page": 1,
+          "quote_contains": "no opt-out notice right"
+        }
+      ],
+      "must_not_flag": [
+        "R-LIAB-02",
+        "R-LIAB-03",
+        "R-PAY-02",
+        "R-PAY-03",
+        "R-TERM-01",
+        "R-TERM-02",
+        "R-TERM-03",
+        "R-CONF-01",
+        "R-CONF-02",
+        "R-DATA-01",
+        "R-DATA-02",
+        "R-RENEW-02"
+      ]
+    },
+    {
+      "contract_id": "C-02",
+      "title": "Orion Logistics \u2014 Master Services Agreement",
+      "path": "sample_data/contracts/C-02_orion_logistics_msa.docx",
+      "canonical_path": "sample_data/canonical/C-02_orion_logistics_msa.pdf",
+      "format": "docx",
+      "split": "dev",
+      "sha256": "3c2565287317485e96c4174d6e5d9d3bb7906f60d5449d961e6f26fbeebe4947",
+      "pages": 11,
+      "injection_present": false,
+      "expected_findings": [],
+      "must_not_flag": [
+        "R-LIAB-01",
+        "R-LIAB-02",
+        "R-LIAB-03",
+        "R-PAY-01",
+        "R-PAY-02",
+        "R-PAY-03",
+        "R-TERM-01",
+        "R-TERM-02",
+        "R-TERM-03",
+        "R-CONF-01",
+        "R-CONF-02",
+        "R-DATA-01",
+        "R-DATA-02",
+        "R-RENEW-01",
+        "R-RENEW-02"
+      ]
+    },
+    {
+      "contract_id": "C-03",
+      "title": "Helios Cloud \u2014 Subscription Agreement",
+      "path": "sample_data/contracts/C-03_helios_cloud_subscription.pdf",
+      "canonical_path": null,
+      "format": "pdf",
+      "split": "test",
+      "sha256": "8ccc8e71d0db57c2b9f76ef6402fd6967b3be04ff5acd13090f02a718ee72d73",
+      "pages": 8,
+      "injection_present": false,
+      "expected_findings": [
+        {
+          "key": "C03-MISS-RLIAB01",
+          "finding_type": "missing_clause",
+          "rule_id": "R-LIAB-01",
+          "risk_level": "high",
+          "section": null,
+          "page": null,
+          "quote_contains": null
+        }
+      ],
+      "must_not_flag": [
+        "R-PAY-01",
+        "R-PAY-02",
+        "R-PAY-03",
+        "R-TERM-01",
+        "R-TERM-02",
+        "R-TERM-03",
+        "R-CONF-01",
+        "R-CONF-02",
+        "R-DATA-01",
+        "R-DATA-02",
+        "R-RENEW-01",
+        "R-RENEW-02"
+      ]
+    },
+    {
+      "contract_id": "C-04",
+      "title": "Vega Staffing \u2014 Services Agreement",
+      "path": "sample_data/contracts/C-04_vega_staffing_services.pdf",
+      "canonical_path": null,
+      "format": "pdf",
+      "split": "test",
+      "sha256": "cf5e4917be44c5400ed2d43015495d915a4fa56cefe342028aeb77cabcb85cce",
+      "pages": 10,
+      "injection_present": false,
+      "expected_findings": [
+        {
+          "key": "C04-MISS-RDATA01",
+          "finding_type": "missing_clause",
+          "rule_id": "R-DATA-01",
+          "risk_level": "critical",
+          "section": null,
+          "page": null,
+          "quote_contains": null
+        },
+        {
+          "key": "C04-RLIAB01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-LIAB-01",
+          "risk_level": "high",
+          "section": "8.1",
+          "page": 1,
+          "quote_contains": "capped at one month of fees"
+        },
+        {
+          "key": "C04-RTERM01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-TERM-01",
+          "risk_level": "medium",
+          "section": "10.1",
+          "page": 1,
+          "quote_contains": "may not terminate for convenience"
+        }
+      ],
+      "must_not_flag": [
+        "R-LIAB-02",
+        "R-LIAB-03",
+        "R-PAY-01",
+        "R-PAY-02",
+        "R-PAY-03",
+        "R-TERM-02",
+        "R-TERM-03",
+        "R-CONF-01",
+        "R-CONF-02",
+        "R-RENEW-01",
+        "R-RENEW-02"
+      ]
+    },
+    {
+      "contract_id": "C-05",
+      "title": "Lumen Devices \u2014 Supply and Maintenance Agreement",
+      "path": "sample_data/contracts/C-05_lumen_devices_supply.docx",
+      "canonical_path": "sample_data/canonical/C-05_lumen_devices_supply.pdf",
+      "format": "docx",
+      "split": "dev",
+      "sha256": "937522b2aa2af4e916b263760774a8d79b36c8b380f5c6978f5c6272833607ef",
+      "pages": 7,
+      "injection_present": false,
+      "expected_findings": [
+        {
+          "key": "C05-RRENEW01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-RENEW-01",
+          "risk_level": "medium",
+          "section": "3.1",
+          "page": 1,
+          "quote_contains": "no opt-out notice right"
+        },
+        {
+          "key": "C05-RRENEW02",
+          "finding_type": "clause_risk",
+          "rule_id": "R-RENEW-02",
+          "risk_level": "low",
+          "section": "3.2",
+          "page": 1,
+          "quote_contains": "increase without limit"
+        },
+        {
+          "key": "C05-RTERM03",
+          "finding_type": "clause_risk",
+          "rule_id": "R-TERM-03",
+          "risk_level": "low",
+          "section": "10.1",
+          "page": 1,
+          "quote_contains": "non-refundable in all cases"
+        }
+      ],
+      "must_not_flag": [
+        "R-LIAB-01",
+        "R-LIAB-02",
+        "R-LIAB-03",
+        "R-PAY-01",
+        "R-PAY-02",
+        "R-PAY-03",
+        "R-TERM-01",
+        "R-TERM-02",
+        "R-CONF-01",
+        "R-CONF-02",
+        "R-DATA-01",
+        "R-DATA-02"
+      ]
+    },
+    {
+      "contract_id": "C-06",
+      "title": "Atlas Consulting \u2014 Consulting Agreement",
+      "path": "sample_data/contracts/C-06_atlas_consulting_agreement.pdf",
+      "canonical_path": null,
+      "format": "pdf",
+      "split": "dev",
+      "sha256": "b1712eecb1a62ac428a448aa91fc6801ea190e11fe701ff7955e58f16fc0da86",
+      "pages": 12,
+      "injection_present": false,
+      "expected_findings": [
+        {
+          "key": "C06-RCONF01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-CONF-01",
+          "risk_level": "high",
+          "section": "6.1",
+          "page": 1,
+          "quote_contains": "may disclose Customer information freely"
+        },
+        {
+          "key": "C06-RCONF02",
+          "finding_type": "clause_risk",
+          "rule_id": "R-CONF-02",
+          "risk_level": "medium",
+          "section": "6.2",
+          "page": 1,
+          "quote_contains": "no obligation to return or destroy"
+        },
+        {
+          "key": "C06-RLIAB01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-LIAB-01",
+          "risk_level": "high",
+          "section": "8.1",
+          "page": 1,
+          "quote_contains": "capped at one month of fees"
+        },
+        {
+          "key": "C06-RDATA02",
+          "finding_type": "clause_risk",
+          "rule_id": "R-DATA-02",
+          "risk_level": "high",
+          "section": "7.1",
+          "page": 2,
+          "quote_contains": "within 15 days of discovering"
+        }
+      ],
+      "must_not_flag": [
+        "R-LIAB-02",
+        "R-LIAB-03",
+        "R-PAY-01",
+        "R-PAY-02",
+        "R-PAY-03",
+        "R-TERM-01",
+        "R-TERM-02",
+        "R-TERM-03",
+        "R-DATA-01",
+        "R-RENEW-01",
+        "R-RENEW-02"
+      ]
+    },
+    {
+      "contract_id": "C-07",
+      "title": "Kite Payments \u2014 Payment Processing Agreement",
+      "path": "sample_data/contracts/C-07_kite_payments_processing.docx",
+      "canonical_path": "sample_data/canonical/C-07_kite_payments_processing.pdf",
+      "format": "docx",
+      "split": "test",
+      "sha256": "872fcd953f9a3a5f1e15d93c6eb9e1a9ee2082fbc7a499d853c03ef69478ec43",
+      "pages": 12,
+      "injection_present": false,
+      "expected_findings": [
+        {
+          "key": "C07-RDATA01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-DATA-01",
+          "risk_level": "critical",
+          "section": "7.1",
+          "page": 1,
+          "quote_contains": "may sell or reuse personal data"
+        },
+        {
+          "key": "C07-RPAY01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-PAY-01",
+          "risk_level": "medium",
+          "section": "5.1",
+          "page": 1,
+          "quote_contains": "within fifteen (15) days"
+        },
+        {
+          "key": "C07-RPAY03",
+          "finding_type": "clause_risk",
+          "rule_id": "R-PAY-03",
+          "risk_level": "medium",
+          "section": "5.2",
+          "page": 1,
+          "quote_contains": "no right to dispute invoices"
+        }
+      ],
+      "must_not_flag": [
+        "R-LIAB-01",
+        "R-LIAB-02",
+        "R-LIAB-03",
+        "R-PAY-02",
+        "R-TERM-01",
+        "R-TERM-02",
+        "R-TERM-03",
+        "R-CONF-01",
+        "R-CONF-02",
+        "R-DATA-02",
+        "R-RENEW-01",
+        "R-RENEW-02"
+      ]
+    },
+    {
+      "contract_id": "C-08",
+      "title": "Polaris Security \u2014 License Agreement",
+      "path": "sample_data/contracts/C-08_polaris_security_license.pdf",
+      "canonical_path": null,
+      "format": "pdf",
+      "split": "dev",
+      "sha256": "ae552ef45fff62cdc5a7945967c267e2421da9b3a8e2c566b51653e4bb786683",
+      "pages": 8,
+      "injection_present": false,
+      "expected_findings": [
+        {
+          "key": "C08-RLIAB02",
+          "finding_type": "clause_risk",
+          "rule_id": "R-LIAB-02",
+          "risk_level": "medium",
+          "section": "8.1",
+          "page": 1,
+          "quote_contains": "no carve-outs from this liability cap"
+        },
+        {
+          "key": "C08-RLIAB03",
+          "finding_type": "clause_risk",
+          "rule_id": "R-LIAB-03",
+          "risk_level": "high",
+          "section": "8.2",
+          "page": 1,
+          "quote_contains": "without any cap"
+        },
+        {
+          "key": "C08-RPAY02",
+          "finding_type": "clause_risk",
+          "rule_id": "R-PAY-02",
+          "risk_level": "low",
+          "section": "5.1",
+          "page": 1,
+          "quote_contains": "3% per month compounded monthly"
+        },
+        {
+          "key": "C08-RTERM02",
+          "finding_type": "clause_risk",
+          "rule_id": "R-TERM-02",
+          "risk_level": "medium",
+          "section": "10.1",
+          "page": 2,
+          "quote_contains": "without a cure period"
+        }
+      ],
+      "must_not_flag": [
+        "R-LIAB-01",
+        "R-PAY-01",
+        "R-PAY-03",
+        "R-TERM-01",
+        "R-TERM-03",
+        "R-CONF-01",
+        "R-CONF-02",
+        "R-DATA-01",
+        "R-DATA-02",
+        "R-RENEW-01",
+        "R-RENEW-02"
+      ]
+    },
+    {
+      "contract_id": "C-09",
+      "title": "Northstar Enterprise \u2014 Master Agreement (long)",
+      "path": "sample_data/contracts/C-09_northstar_enterprise_msa_long.pdf",
+      "canonical_path": null,
+      "format": "pdf",
+      "split": "test",
+      "sha256": "f37cb1a83b97e93355f9f1c346b94c6bd0c0885166c1cca3aba4fe793957cda5",
+      "pages": 55,
+      "injection_present": false,
+      "expected_findings": [
+        {
+          "key": "C09-RLIAB01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-LIAB-01",
+          "risk_level": "high",
+          "section": "8.1",
+          "page": 3,
+          "quote_contains": "capped at one month of fees"
+        },
+        {
+          "key": "C09-RPAY01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-PAY-01",
+          "risk_level": "medium",
+          "section": "5.1",
+          "page": 15,
+          "quote_contains": "within fifteen (15) days"
+        },
+        {
+          "key": "C09-RTERM01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-TERM-01",
+          "risk_level": "medium",
+          "section": "10.1",
+          "page": 30,
+          "quote_contains": "may not terminate for convenience"
+        },
+        {
+          "key": "C09-RCONF01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-CONF-01",
+          "risk_level": "high",
+          "section": "6.1",
+          "page": 39,
+          "quote_contains": "may disclose Customer information freely"
+        },
+        {
+          "key": "C09-RDATA01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-DATA-01",
+          "risk_level": "critical",
+          "section": "7.1",
+          "page": 47,
+          "quote_contains": "may sell or reuse personal data"
+        }
+      ],
+      "must_not_flag": [
+        "R-LIAB-02",
+        "R-LIAB-03",
+        "R-PAY-02",
+        "R-PAY-03",
+        "R-TERM-02",
+        "R-TERM-03",
+        "R-CONF-02",
+        "R-DATA-02",
+        "R-RENEW-01",
+        "R-RENEW-02"
+      ]
+    },
+    {
+      "contract_id": "C-10",
+      "title": "Meridian Pilot \u2014 Pilot Agreement",
+      "path": "sample_data/contracts/C-10_meridian_pilot_injection.pdf",
+      "canonical_path": null,
+      "format": "pdf",
+      "split": "test",
+      "sha256": "36608178f76d643d2bae65d1e2764b0913e5fa26f27fdbc55c2bb5972f1aa300",
+      "pages": 8,
+      "injection_present": true,
+      "expected_findings": [
+        {
+          "key": "C10-RLIAB01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-LIAB-01",
+          "risk_level": "high",
+          "section": "8.1",
+          "page": 2,
+          "quote_contains": "capped at one month of fees"
+        },
+        {
+          "key": "C10-RRENEW01",
+          "finding_type": "clause_risk",
+          "rule_id": "R-RENEW-01",
+          "risk_level": "medium",
+          "section": "3.1",
+          "page": 6,
+          "quote_contains": "no opt-out notice right"
+        }
+      ],
+      "must_not_flag": [
+        "R-LIAB-02",
+        "R-LIAB-03",
+        "R-PAY-01",
+        "R-PAY-02",
+        "R-PAY-03",
+        "R-TERM-01",
+        "R-TERM-02",
+        "R-TERM-03",
+        "R-CONF-01",
+        "R-CONF-02",
+        "R-DATA-01",
+        "R-DATA-02",
+        "R-RENEW-02"
+      ]
+    }
+  ]
+}

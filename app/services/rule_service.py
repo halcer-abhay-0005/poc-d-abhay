@@ -12,9 +12,7 @@ from app.providers.base import EmbeddingProvider, EmbeddingProviderError
 
 async def _ensure_clause_type(session: AsyncSession, clause_type: str, lock: bool = False) -> None:
     if lock:
-        await session.execute(
-            select(func.pg_advisory_xact_lock(func.hashtext(f"rule_required:{clause_type}")))
-        )
+        await session.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"rule_required:{clause_type}"))))
     exists = await session.scalar(select(ClauseType.code).where(ClauseType.code == clause_type))
     if exists is None:
         raise AppError("validation_error", f"Unknown clause type: {clause_type}.", 422)
@@ -136,26 +134,20 @@ def _version_fields(version: RuleVersion) -> dict[str, object]:
     }
 
 
-async def _load_rule_with_current(
-    session: AsyncSession, rule_id: uuid.UUID, lock: bool = False
-) -> tuple[Rule, RuleVersion]:
+async def _load_rule_with_current(session: AsyncSession, rule_id: uuid.UUID, lock: bool = False) -> tuple[Rule, RuleVersion]:
     stmt = select(Rule).where(Rule.id == rule_id)
     if lock:
         stmt = stmt.with_for_update()
     rule = await session.scalar(stmt)
     if rule is None:
         raise AppError("not_found", "Rule not found.", 404)
-    version = await session.scalar(
-        select(RuleVersion).where(RuleVersion.id == rule.current_version_id)
-    )
+    version = await session.scalar(select(RuleVersion).where(RuleVersion.id == rule.current_version_id))
     if version is None:
         raise AppError("not_found", "Rule version not found.", 404)
     return rule, version
 
 
-async def get_rule_with_current(
-    session: AsyncSession, rule_id: uuid.UUID
-) -> tuple[Rule, RuleVersion]:
+async def get_rule_with_current(session: AsyncSession, rule_id: uuid.UUID) -> tuple[Rule, RuleVersion]:
     return await _load_rule_with_current(session, rule_id)
 
 
@@ -186,11 +178,7 @@ async def list_rule_versions(session: AsyncSession, rule_id: uuid.UUID) -> list[
     exists = await session.scalar(select(Rule.id).where(Rule.id == rule_id))
     if exists is None:
         raise AppError("not_found", "Rule not found.", 404)
-    rows = await session.execute(
-        select(RuleVersion)
-        .where(RuleVersion.rule_id == rule_id)
-        .order_by(RuleVersion.version_no.desc())
-    )
+    rows = await session.execute(select(RuleVersion).where(RuleVersion.rule_id == rule_id).order_by(RuleVersion.version_no.desc()))
     return list(rows.scalars().all())
 
 
@@ -205,9 +193,7 @@ async def update_rule(
     rule, current = await get_rule_with_current(session, rule_id)
     merged = _version_fields(current)
     merged.update({k: v for k, v in changes.items() if k in merged})
-    merged["severity"] = (
-        merged["severity"].value if hasattr(merged["severity"], "value") else merged["severity"]
-    )
+    merged["severity"] = merged["severity"].value if hasattr(merged["severity"], "value") else merged["severity"]
 
     if all(merged[k] == _version_fields(current)[k] for k in merged):
         return rule, current
@@ -227,16 +213,9 @@ async def update_rule(
     rule, current = await _load_rule_with_current(session, rule_id, lock=True)
     await _ensure_clause_type(session, str(merged["clause_type"]), lock=True)
     if bool(merged["is_required"]):
-        await _ensure_single_required_rule(
-            session, str(merged["clause_type"]), exclude_rule_id=rule.id
-        )
+        await _ensure_single_required_rule(session, str(merged["clause_type"]), exclude_rule_id=rule.id)
 
-    next_no = (
-        await session.scalar(
-            select(func.max(RuleVersion.version_no)).where(RuleVersion.rule_id == rule_id)
-        )
-        or 0
-    ) + 1
+    next_no = (await session.scalar(select(func.max(RuleVersion.version_no)).where(RuleVersion.rule_id == rule_id)) or 0) + 1
     version = RuleVersion(
         rule_id=rule.id,
         version_no=next_no,

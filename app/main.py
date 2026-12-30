@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api.routers import auth, contracts, rules, users
+from app.api.routers import auth, contracts, review, rules, users
 from app.config import get_settings
 from app.db.session import dispose_engine
 from app.errors import AppError
@@ -34,11 +34,7 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def request_id_middleware(request: Request, call_next):
         incoming = request.headers.get("X-Request-ID", "")
-        request_id = (
-            incoming
-            if incoming and len(incoming) <= 64 and incoming.replace("-", "").isalnum()
-            else str(uuid.uuid4())
-        )
+        request_id = incoming if incoming and len(incoming) <= 64 and incoming.replace("-", "").isalnum() else str(uuid.uuid4())
         token = request_id_var.set(request_id)
         try:
             response = await call_next(request)
@@ -107,6 +103,7 @@ def create_app() -> FastAPI:
     app.include_router(users.router)
     app.include_router(contracts.router)
     app.include_router(rules.router)
+    app.include_router(review.router)
     return app
 
 

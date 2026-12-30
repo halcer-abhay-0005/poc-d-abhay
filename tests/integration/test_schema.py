@@ -164,9 +164,7 @@ async def test_finding_constraints_and_dedupe(db, client, admin_headers, upload_
         await db.execute(manual_insert, run_id, cid, rv1, clause_id)
 
     # missing-clause finding requires no clause/quote/page and a known risk
-    missing_rule_id = await db.fetchval(
-        "INSERT INTO rules (created_by) VALUES ($1) RETURNING id", admin_id
-    )
+    missing_rule_id = await db.fetchval("INSERT INTO rules (created_by) VALUES ($1) RETURNING id", admin_id)
     rv_missing = await db.fetchval(
         """
         INSERT INTO rule_versions (rule_id, version_no, clause_type, title, preferred_wording,
@@ -205,9 +203,7 @@ async def test_finding_constraints_and_dedupe(db, client, admin_headers, upload_
         await db.execute(missing_insert, run_id, cid, rv_missing)
 
 
-async def test_cascade_delete_removes_children_and_vectors(
-    db, client, admin_headers, upload_contract
-):
+async def test_cascade_delete_removes_children_and_vectors(db, client, admin_headers, upload_contract):
     contract = await upload_contract("Cascade", "Vendor")
     cid = uuid.UUID(contract["id"])
     clause_id = await db.fetchval(
@@ -267,14 +263,10 @@ async def test_rule_change_does_not_alter_old_snapshot(db, client, admin_headers
         uuid.UUID(rule_id),
         uuid.UUID(v1),
     )
-    patched = await client.patch(
-        f"/rules/{rule_id}", headers=admin_headers, json={"title": "Cap v2"}
-    )
+    patched = await client.patch(f"/rules/{rule_id}", headers=admin_headers, json={"title": "Cap v2"})
     assert patched.status_code == 200
     assert patched.json()["current_version"]["version_no"] == 2
-    snapshot_version = await db.fetchval(
-        "SELECT rule_version_id FROM run_rule_snapshots WHERE run_id = $1", run_id
-    )
+    snapshot_version = await db.fetchval("SELECT rule_version_id FROM run_rule_snapshots WHERE run_id = $1", run_id)
     assert str(snapshot_version) == v1
     old_title = await db.fetchval("SELECT title FROM rule_versions WHERE id = $1", snapshot_version)
     assert old_title == "Cap v1"

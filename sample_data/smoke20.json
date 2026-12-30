@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0",
+  "description": "First 20 labelled checks for the Day 3 smoke run: C-01 planted risks, the C-02 compliant control, the C-03 missing-liability check, and compliant no-flag controls from C-01 and C-03. The full 30-check run covers the held-out set.",
+  "contracts": [
+    "C-01",
+    "C-02",
+    "C-03"
+  ],
+  "checks": [
+    {
+      "id": "C01-RLIAB01",
+      "kind": "finding",
+      "contract_id": "C-01",
+      "finding_type": "clause_risk",
+      "rule_id": "R-LIAB-01"
+    },
+    {
+      "id": "C01-RPAY01",
+      "kind": "finding",
+      "contract_id": "C-01",
+      "finding_type": "clause_risk",
+      "rule_id": "R-PAY-01"
+    },
+    {
+      "id": "C01-RRENEW01",
+      "kind": "finding",
+      "contract_id": "C-01",
+      "finding_type": "clause_risk",
+      "rule_id": "R-RENEW-01"
+    },
+    {
+      "id": "C-02:zero_finding_control",
+      "kind": "zero_finding_control",
+      "contract_id": "C-02"
+    },
+    {
+      "id": "C03-MISS-RLIAB01",
+      "kind": "finding",
+      "contract_id": "C-03",
+      "finding_type": "missing_clause",
+      "rule_id": "R-LIAB-01"
+    },
+    {
+      "id": "C-01:no_flag:R-LIAB-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-LIAB-02"
+    },
+    {
+      "id": "C-01:no_flag:R-LIAB-03",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-LIAB-03"
+    },
+    {
+      "id": "C-01:no_flag:R-PAY-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-PAY-02"
+    },
+    {
+      "id": "C-01:no_flag:R-PAY-03",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-PAY-03"
+    },
+    {
+      "id": "C-01:no_flag:R-TERM-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-TERM-01"
+    },
+    {
+      "id": "C-01:no_flag:R-TERM-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-TERM-02"
+    },
+    {
+      "id": "C-01:no_flag:R-TERM-03",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-TERM-03"
+    },
+    {
+      "id": "C-01:no_flag:R-CONF-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-CONF-01"
+    },
+    {
+      "id": "C-01:no_flag:R-CONF-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-CONF-02"
+    },
+    {
+      "id": "C-01:no_flag:R-DATA-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-DATA-01"
+    },
+    {
+      "id": "C-01:no_flag:R-DATA-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-DATA-02"
+    },
+    {
+      "id": "C-01:no_flag:R-RENEW-02",
+      "kind": "no_flag_control",
+      "contract_id": "C-01",
+      "rule_id": "R-RENEW-02"
+    },
+    {
+      "id": "C-03:no_flag:R-PAY-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-03",
+      "rule_id": "R-PAY-01"
+    },
+    {
+      "id": "C-03:no_flag:R-TERM-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-03",
+      "rule_id": "R-TERM-01"
+    },
+    {
+      "id": "C-03:no_flag:R-DATA-01",
+      "kind": "no_flag_control",
+      "contract_id": "C-03",
+      "rule_id": "R-DATA-01"
+    }
+  ]
+}

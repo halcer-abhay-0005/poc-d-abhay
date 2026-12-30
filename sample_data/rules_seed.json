@@ -1,0 +1,155 @@
+{
+  "schema_version": "1.0",
+  "rules": [
+    {
+      "rule_id": "R-LIAB-01",
+      "clause_type": "liability_cap",
+      "title": "Minimum liability cap",
+      "preferred_wording": "Aggregate liability is capped at no less than 12 months' fees paid or payable in the preceding 12 months.",
+      "unacceptable_wording": "Cap below 12 months' fees, or no liability cap at all.",
+      "guidance": "Check for any aggregate liability cap lower than 12 months' fees. A missing cap is reported as a missing required clause.",
+      "severity": "high",
+      "is_required": true
+    },
+    {
+      "rule_id": "R-LIAB-02",
+      "clause_type": "liability_cap",
+      "title": "Liability carve-outs",
+      "preferred_wording": "Standard carve-outs from the cap for fraud, gross negligence, IP infringement, confidentiality breach and data breach.",
+      "unacceptable_wording": "No carve-outs from the cap at all.",
+      "guidance": "Carve-outs may sit in the same clause or an adjacent clause.",
+      "severity": "medium",
+      "is_required": false
+    },
+    {
+      "rule_id": "R-LIAB-03",
+      "clause_type": "liability_cap",
+      "title": "Indemnity cap",
+      "preferred_wording": "Indemnities are capped, and customer indemnity is limited to misuse or breach by customer.",
+      "unacceptable_wording": "Customer must indemnify vendor without any cap.",
+      "guidance": "Look for an uncapped customer indemnity.",
+      "severity": "high",
+      "is_required": false
+    },
+    {
+      "rule_id": "R-PAY-01",
+      "clause_type": "payment_terms",
+      "title": "Payment terms",
+      "preferred_wording": "Payment 30 days or longer after a valid invoice; no advance payment.",
+      "unacceptable_wording": "Payment due in fewer than 30 days, or prepayment before the service is provided.",
+      "guidance": "Check both the payment period and any prepayment obligation.",
+      "severity": "medium",
+      "is_required": true
+    },
+    {
+      "rule_id": "R-PAY-02",
+      "clause_type": "payment_terms",
+      "title": "Late-payment interest",
+      "preferred_wording": "Simple interest no higher than 1% per month on overdue undisputed invoices.",
+      "unacceptable_wording": "Interest above 1.5% per month, compounding interest, or penalty interest.",
+      "guidance": "Compounding or penalty interest is not acceptable.",
+      "severity": "low",
+      "is_required": false
+    },
+    {
+      "rule_id": "R-PAY-03",
+      "clause_type": "payment_terms",
+      "title": "Invoice disputes",
+      "preferred_wording": "Written notice within 15 days; disputed amounts withheld in good faith until resolved.",
+      "unacceptable_wording": "No dispute mechanism, or customer must pay disputed amounts before resolution.",
+      "guidance": "Check for a good-faith withholding right.",
+      "severity": "medium",
+      "is_required": false
+    },
+    {
+      "rule_id": "R-TERM-01",
+      "clause_type": "termination",
+      "title": "Termination for convenience",
+      "preferred_wording": "Either party may terminate on 30 days' written notice without a fee.",
+      "unacceptable_wording": "Customer has no convenience termination right, notice is longer than 60 days, or a termination fee applies.",
+      "guidance": "Check notice length and any termination fee.",
+      "severity": "medium",
+      "is_required": true
+    },
+    {
+      "rule_id": "R-TERM-02",
+      "clause_type": "termination",
+      "title": "Termination for cause and cure",
+      "preferred_wording": "Either party may terminate for material breach after a 30-day cure period.",
+      "unacceptable_wording": "Immediate termination for a curable material breach with no cure period.",
+      "guidance": "Look for a missing cure period.",
+      "severity": "medium",
+      "is_required": false
+    },
+    {
+      "rule_id": "R-TERM-03",
+      "clause_type": "termination",
+      "title": "Refund of prepaid fees",
+      "preferred_wording": "Unused prepaid fees are refunded if customer terminates for cause.",
+      "unacceptable_wording": "Prepaid fees are non-refundable in all cases.",
+      "guidance": "Check what happens to prepaid fees when customer terminates for cause.",
+      "severity": "low",
+      "is_required": false
+    },
+    {
+      "rule_id": "R-CONF-01",
+      "clause_type": "confidentiality",
+      "title": "Confidentiality obligations",
+      "preferred_wording": "Mutual confidentiality, reasonable care, standard exclusions and permitted disclosures limited to need-to-know personnel.",
+      "unacceptable_wording": "One-way or absent confidentiality, or vendor may disclose customer information freely.",
+      "guidance": "Check that obligations are mutual and disclosures are limited.",
+      "severity": "high",
+      "is_required": true
+    },
+    {
+      "rule_id": "R-CONF-02",
+      "clause_type": "confidentiality",
+      "title": "Return or destruction",
+      "preferred_wording": "Return or destroy confidential information within 30 days of request or termination and certify destruction.",
+      "unacceptable_wording": "No return or destruction obligation.",
+      "guidance": "Look for an explicit return or destruction duty.",
+      "severity": "medium",
+      "is_required": false
+    },
+    {
+      "rule_id": "R-DATA-01",
+      "clause_type": "data_protection",
+      "title": "Data protection and security",
+      "preferred_wording": "Comply with applicable data protection law, purpose limitation, encryption, access controls and subprocessor controls; no sale of personal data.",
+      "unacceptable_wording": "No security or privacy commitments, or vendor may sell or reuse personal data for its own purposes.",
+      "guidance": "Check security commitments, purpose limitation and any right to reuse or sell personal data.",
+      "severity": "critical",
+      "is_required": true
+    },
+    {
+      "rule_id": "R-DATA-02",
+      "clause_type": "data_protection",
+      "title": "Data breach notification",
+      "preferred_wording": "Notify customer within 72 hours of discovering a personal data breach, with known details and remediation steps.",
+      "unacceptable_wording": "No breach notification, or notification later than 72 hours.",
+      "guidance": "Compare the notification window with 72 hours.",
+      "severity": "high",
+      "is_required": false
+    },
+    {
+      "rule_id": "R-RENEW-01",
+      "clause_type": "renewal",
+      "title": "Auto-renewal notice",
+      "preferred_wording": "Auto-renewal only if the customer may opt out with at least 30 days' written notice before the renewal date.",
+      "unacceptable_wording": "Automatic renewal with no opt-out notice or an opt-out window longer than 60 days.",
+      "guidance": "Check the opt-out right and window.",
+      "severity": "medium",
+      "is_required": true
+    },
+    {
+      "rule_id": "R-RENEW-02",
+      "clause_type": "renewal",
+      "title": "Renewal price cap",
+      "preferred_wording": "Renewal price increase limited to 5% or CPI, whichever is lower.",
+      "unacceptable_wording": "Unlimited renewal price increase.",
+      "guidance": "Check any cap on renewal price increases.",
+      "severity": "low",
+      "is_required": false
+    }
+  ]
+}

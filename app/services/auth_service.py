@@ -21,9 +21,7 @@ from app.security.rate_limit import (
 from app.security.tokens import create_access_token
 
 
-async def register_reviewer(
-    session: AsyncSession, email: str, password: str, full_name: str
-) -> User:
+async def register_reviewer(session: AsyncSession, email: str, password: str, full_name: str) -> User:
     normalized = email.strip().lower()
     try:
         validate_password(password, normalized)
