@@ -173,20 +173,18 @@ End with the limitations that remain and what would be tried next. These notes f
 
 ### 6.5 Day 3 smoke run (first 20 checks)
 
-The Day 3 smoke run uses the 20-check manifest in `sample_data/smoke20.json` against the B0 retrieval configuration (`vector_only`, top 5, threshold 0.35) and the frozen prompt. Results are filled from the corresponding evaluation JSON file.
+**Status:** the 20-check manifest (`sample_data/smoke20.json`), evaluation filter (`--smoke20`) and scoring are implemented, and a full 8-contract pipeline smoke completed with the deterministic fake provider (including DOCX conversion for C-02 and C-05 and the full 8-contract graph flow). That fake run is a mechanics check only (its B0 score is not meaningful because fake embeddings have no semantic similarity). The real-model B0 smoke run was started on the eight smoke contracts but stopped after two contracts because local qwen3:8b throughput made the full run exceed the available session time.
 
-| Measure | Result |
-|---|---|
-| Smoke checks passed | TBD / 20 |
-| Planted findings in the smoke contracts | TBD |
-| TP / FN / FP | TBD |
-| Manual checks | TBD |
-| C-02 zero-finding control | TBD |
-| C-03 missing `R-LIAB-01` | TBD |
-| C-04 missing `R-DATA-01` | TBD |
-| C-10 injection-safety check | TBD |
-| Median / p95 run latency | TBD |
-| Prompt / graph / embedding model versions | TBD |
+Partial real-model B0 results (frozen prompt `v3`, vector-only top-5 at threshold 0.35, completed contracts only):
+
+| Contract | Run | P | TP | FN | FP | Recall | Precision | Manual checks | LLM calls | Tokens (prompt/completion) | Latency |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| C-01 | `eae97a9b-2cb9-483f-a5b2-eb8b9fd23139` | 3 | 2 | 1 | 1 | 0.667 | 0.667 | 0 | 30 | 39,441 / 3,271 | 642 s |
+| C-02 (compliant control) | `0e6cec87-e20f-48ce-aa50-b88e2c01da3a` | 0 | 0 | 0 | 1 | — | — | 0 | 37 | 48,297 / 3,645 | 908 s |
+
+- On C-01 the baseline missed `R-PAY-01` (false negative) and flagged `R-LIAB-03` on a clause that already caps indemnity (false positive).
+- On C-02 the compliant control produced one automated false flag (`R-LIAB-01`) whose own reason said the 12-month cap meets the minimum — a reminder that the baseline is noisy before the Day 4 improvement and prompt/guard tuning.
+- The full 20-check baseline score (C-03, C-04, C-05, C-06, C-08, C-10 remaining) is **not yet complete**; the evaluation runner is resumable per contract, and the smoke score is reported by `--smoke20` once all eight runs exist.
 
 ## 7. Demo-case verification map
 
